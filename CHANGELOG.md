@@ -20,6 +20,20 @@ detail plus the diffs.
 
 ---
 
+## v6.119.0
+
+**True Sanity blacklisted.**
+
+- Miss (2026-11-28): two True Sanity emails ("Your 11% is on", "15% off + a free gift, now until Sunday
+  1pm") landed in Gmail Spam and scored ZERO on every signal, so they waited out the 7-day grace. The
+  owner reports the sender as spam. `truesanity.com` is a Shopify jewellery store mailing through Klaviyo
+  (`send.truesanity.com`) and Shopify Email (`mailerttc.truesanity.com`).
+- Fix: `truesanity.com` is a full-domain blacklist entry, so Rule 1 deletes on the From address alone
+  (v6.108.0). No content rule was changed: this is an ordinary retail promo, and any vocabulary that
+  caught it would delete every store's mail.
+- Fixture: `tests/spam_examples/True Sanity - Your 11% is on.eml` (scrubbed: recipient, bounce token,
+  List-Unsubscribe and Klaviyo tracking links).
+
 ## v6.118.0
 
 **Career-Growth cold-outreach mill blacklisted; Rule 12 also catches a listed brand behind a burner sending domain.**

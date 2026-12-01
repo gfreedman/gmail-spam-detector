@@ -94,6 +94,23 @@ console.log('\n=== addressMatchesDomain: the local part is attacker-chosen ===')
 ].forEach(([a, d, want]) =>
   check('addressMatchesDomain(' + a + ', ' + d + ')', ctx.addressMatchesDomain(a, d), want));
 
+console.log('\n=== appleRelayOriginHost: decode only the observed shape ===');
+[
+  ['info_at_truesanity_com_wrf2a0a8mmkw82_a1m62987@icloud.com', 'truesanity.com'],
+  ['bounce-kl_27525905172-kl_101101m8kn7s86yr7ky2-h-0c5d083e07=2_at_send_truesanity_com_wrf25aa9mmkwad_0am62987@icloud.com', 'send.truesanity.com'],
+  ['toktok_at_info_glovoapp_com_h7tf2tnbqw_23efc3dd@privaterelay.appleid.com', 'info.glovoapp.com'],
+  ['first_last_at_shop_co_uk_abc123_def456@icloud.com', 'shop.co.uk'],
+  ['info_at_truesanity_com_wrf2a0a8mmkw82_a1m62987@icloud.com.evil.net', ''],
+  ['info_at_truesanity_com_wrf2a0a8mmkw82_a1m62987@gmail.com', ''],
+  ['geoff@icloud.com', ''],
+  ['info_at_truesanity_com@icloud.com', ''],
+  ['info_at_com_aaa_bbb@icloud.com', ''],
+  ['_at_truesanity_com_aaa_bbb@icloud.com', ''],
+  ['x_at_truesanity_com_aaa_b-b@icloud.com', ''],
+  ['x_at_host_123_aaa_bbb@icloud.com', '']
+].forEach(([a, want]) =>
+  check('appleRelayOriginHost(' + a + ')', ctx.appleRelayOriginHost(a), want));
+
 console.log('\n=== Signal 7: fires on real lures ===');
 check('the original Capital B lure',
       cta('VIEW IN DOCUSIGN→', 'https://cptlbpolicy.com/', 'info@cptlbnews.press'), true);

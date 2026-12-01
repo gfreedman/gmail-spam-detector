@@ -227,6 +227,26 @@ function collectSignals(message)
         if (signals.blacklistedSenderDomain) break;
       }
     }
+
+    // Apple Hide My Email rewrites the sender to <encoded origin>@icloud.com, so a
+    // blacklisted store reached the user through the alias untouched (v6.120.0). Match
+    // FULL-DOMAIN entries against the decoded origin host. Blacklist only: the local
+    // part is chosen by whoever owns the iCloud address, so it can never whitelist.
+    if (!signals.blacklistedSenderDomain)
+    {
+      const relayOrigin = appleRelayOriginHost(senderAddress);
+      for (let i = 0; relayOrigin && i < blacklist.length; i++)
+      {
+        if (blacklist[i].indexOf('.') !== -1 && blacklist[i].indexOf('@') === -1 &&
+            hostMatchesDomain(relayOrigin, blacklist[i]))
+        {
+          signals.blacklistedSender = true;
+          signals.blacklistedSenderDomain = true;
+          logDebug('Blacklisted sender behind Apple relay: ' + blacklist[i]);
+          break;
+        }
+      }
+    }
   }
   catch (signalError)
   {

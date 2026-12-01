@@ -136,6 +136,59 @@ function hostMatchesDomain(host, domain)
 }
 
 /**
+ * The origin host Apple encoded into a Hide My Email / iCloud-forward sender.
+ *
+ * Mail to an Apple Hide My Email alias reaches Gmail with the sender rewritten:
+ *   info@truesanity.com -> info_at_truesanity_com_wrf2a0a8mmkw82_a1m62987@icloud.com
+ * ('@' -> '_at_', '.' -> '_', then two random tokens). A blacklisted store's mail
+ * therefore matched nothing: the From host is icloud.com (v6.120.0, the True
+ * Sanity Cyber Monday promo of 2026-11-30, a day after v6.119.0 blacklisted it).
+ *
+ * Returns '' unless the sender host is exactly icloud.com or
+ * privaterelay.appleid.com and the local part has the observed shape: the LAST
+ * '_at_', then 2+ host labels, then exactly two trailing [a-z0-9] tokens. The
+ * format is inferred from observed samples, not from Apple documentation, so
+ * any other shape decodes to nothing and the message is judged as today.
+ *
+ * Callers must use this for the BLACKLIST only, never the whitelist: anyone can
+ * register x_at_chase_com_aaaa_bbbb@icloud.com, so a decoded host proves
+ * nothing about who sent it. On the blacklist the worst a forged local part
+ * does is get the forger's own mail deleted.
+ *
+ * @param {string} address - Lowercase sender address.
+ * @return {string} Decoded origin host, or ''.
+ */
+function appleRelayOriginHost(address)
+{
+  if (!address) return '';
+  const at = address.lastIndexOf('@');
+  if (at === -1) return '';
+  const host = address.substring(at + 1).toLowerCase().replace(/\.+$/, '');
+  if (host !== 'icloud.com' && host !== 'privaterelay.appleid.com') return '';
+
+  const local = address.substring(0, at).toLowerCase();
+  const marker = local.lastIndexOf('_at_');
+  if (marker <= 0) return '';
+
+  const parts = local.substring(marker + 4).split('_');
+  // 2+ host labels + 2 tokens.
+  if (parts.length < 4) return '';
+  const tokens = parts.slice(-2);
+  const labels = parts.slice(0, -2);
+  for (let i = 0; i < tokens.length; i++)
+  {
+    if (!/^[a-z0-9]+$/.test(tokens[i])) return '';
+  }
+  for (let i = 0; i < labels.length; i++)
+  {
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(labels[i])) return '';
+  }
+  // The top-level label is never all digits.
+  if (/^[0-9]+$/.test(labels[labels.length - 1])) return '';
+  return labels.join('.');
+}
+
+/**
  * True if an email address belongs to `domain` or a subdomain of it.
  *
  * Replaces the substring `senderAddress.includes(domain)` idiom, which was a

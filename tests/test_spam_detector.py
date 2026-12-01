@@ -813,6 +813,31 @@ def _is_shared_sender_host(domain):
     return False
 
 
+def _apple_relay_origin_host(address):
+    """Mirror of appleRelayOriginHost(). '' unless the exact observed shape."""
+    if not address or '@' not in address:
+        return ''
+    at = address.rfind('@')
+    host = address[at + 1:].lower().rstrip('.')
+    if host not in ('icloud.com', 'privaterelay.appleid.com'):
+        return ''
+    local = address[:at].lower()
+    marker = local.rfind('_at_')
+    if marker <= 0:
+        return ''
+    parts = local[marker + 4:].split('_')
+    if len(parts) < 4:
+        return ''
+    tokens, labels = parts[-2:], parts[:-2]
+    if not all(re.fullmatch(r'[a-z0-9]+', t) for t in tokens):
+        return ''
+    if not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]*[a-z0-9])?', l) for l in labels):
+        return ''
+    if re.fullmatch(r'[0-9]+', labels[-1]):
+        return ''
+    return '.'.join(labels)
+
+
 def _address_matches_domain(address, domain):
     """Mirror of addressMatchesDomain().
 
@@ -1507,6 +1532,17 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
                 signals['matched_patterns'].append(f'blacklist:{domain}')
             signals['blacklisted_sender'] = True
             if '.' in domain and '@' not in domain:
+                signals['blacklisted_sender_domain'] = True
+                break
+    # Mirror of the Apple-relay block in Signal 1b (v6.120.0): full-domain entries
+    # only, against the decoded origin, blacklist only.
+    if not signals['blacklisted_sender_domain']:
+        relay_origin = _apple_relay_origin_host(sender_address)
+        for domain in (BLACKLISTED_DOMAINS if relay_origin else []):
+            if '.' in domain and '@' not in domain and _host_matches_domain(relay_origin, domain):
+                if not signals['blacklisted_sender']:
+                    signals['matched_patterns'].append(f'blacklist:{domain}')
+                signals['blacklisted_sender'] = True
                 signals['blacklisted_sender_domain'] = True
                 break
 
@@ -3026,6 +3062,25 @@ def run_edge_case_tests():
         check(f'addressMatchesDomain({addr!r}, {dom!r}) is {want}',
               _address_matches_domain(addr, dom) == want,
               'the local part is attacker-chosen — substring entries must test the host')
+
+    # Mirror of the appleRelayOriginHost table in tests/test_link_graph.js (v6.120.0).
+    for addr, want in [
+        ('info_at_truesanity_com_wrf2a0a8mmkw82_a1m62987@icloud.com', 'truesanity.com'),
+        ('bounce-kl_27525905172-kl_101101m8kn7s86yr7ky2-h-0c5d083e07=2_at_send_truesanity_com_wrf25aa9mmkwad_0am62987@icloud.com', 'send.truesanity.com'),
+        ('toktok_at_info_glovoapp_com_h7tf2tnbqw_23efc3dd@privaterelay.appleid.com', 'info.glovoapp.com'),
+        ('first_last_at_shop_co_uk_abc123_def456@icloud.com', 'shop.co.uk'),
+        ('info_at_truesanity_com_wrf2a0a8mmkw82_a1m62987@icloud.com.evil.net', ''),
+        ('info_at_truesanity_com_wrf2a0a8mmkw82_a1m62987@gmail.com', ''),
+        ('geoff@icloud.com', ''),
+        ('info_at_truesanity_com@icloud.com', ''),
+        ('info_at_com_aaa_bbb@icloud.com', ''),
+        ('_at_truesanity_com_aaa_bbb@icloud.com', ''),
+        ('x_at_truesanity_com_aaa_b-b@icloud.com', ''),
+        ('x_at_host_123_aaa_bbb@icloud.com', ''),
+    ]:
+        check(f'appleRelayOriginHost({addr!r}) is {want!r}',
+              _apple_relay_origin_host(addr) == want,
+              'decode only the observed Apple relay shape, else nothing')
 
     for label in ('r', 'go', 'click', 't', 'e', 'em', 'link', 'url'):
         signals, _, _ = analyze_email(

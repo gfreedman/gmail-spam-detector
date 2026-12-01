@@ -20,6 +20,31 @@ detail plus the diffs.
 
 ---
 
+## v6.120.0
+
+**The blacklist sees through Apple Hide My Email.**
+
+- Miss (2026-11-30): a True Sanity "Cyber Monday: 15% off, today only" email reached Gmail Spam a day
+  after v6.119.0 blacklisted `truesanity.com`. It was sent to an Apple Hide My Email alias, and Apple
+  rewrites the sender to `info_at_truesanity_com_<token>_<token>@icloud.com`, so the From host was
+  `icloud.com` and the blacklist matched nothing.
+- Fix: `appleRelayOriginHost()` decodes the origin host from an `icloud.com` or
+  `privaterelay.appleid.com` sender (the last `_at_`, 2+ host labels, exactly two trailing tokens; any
+  other shape decodes to nothing). Signal 1b matches FULL-DOMAIN blacklist entries against it, so Rule 1
+  deletes as it would for the direct sender.
+- Only the `icloud.com` path is live: `privaterelay.appleid.com` is still in `DEFAULT_DOMAINS.legitimate`, so the
+  whitelist returns first (the known, deferred Apple-relay whitelist hole). The decoder supports it for when
+  that entry goes. The production whitelist does NOT cover `icloud.com` (the Spam Folder tab shows the
+  reported email as not whitelisted).
+- Review of PR #49 found no constructible false positive (20,000-address JS/Python fuzz, zero
+  disagreements). Residual risk: a future single-token Apple format would decode `x_at_d_com_au_tok`
+  as `d.com`.
+- Blacklist only, never the whitelist: anyone can register `x_at_chase_com_a_b@icloud.com`, so the
+  decoded host proves nothing about the sender. Forging it can only get the forger's own mail deleted.
+- Tests: a decode table in both `test_link_graph.js` and the Python suite, and a scrubbed fixture
+  (`True Sanity - Apple relay Cyber Monday.eml`). Removing the JS hook fails Phase 7 parity; removing
+  both fails the fixture.
+
 ## v6.119.0
 
 **True Sanity blacklisted.**

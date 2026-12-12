@@ -174,6 +174,7 @@ function collectSignals(message)
     blacklistedRelayIdentity: false,   // a blacklisted brand domain behind an ESP relay (From mailbox + Reply-To); Rule 12
     millFooterAddress: false,          // a known mill footprint (address, operator name, Sponsored Content publisher credit) in sender-authored text + List-Unsubscribe; Rule 13 (DELETES, archived first)
     fakeTldSender: false,              // From AND every unsubscribe host on a TLD not in the root zone, no aligned DKIM; Spam-folder corroboration only (v6.110.0)
+    gamblingPromo: false,              // casino-affiliate offer: free spins / no-deposit bonus AND wagering terms; Spam-folder corroboration only (v6.121.0)
     pitchScore: false                  // List-Unsubscribe + a finance-pitch word/link-host score over the threshold; Rule 14 (DELETES, archived first; no-history gate in analyzeMessage)
   };
 
@@ -666,6 +667,32 @@ function collectSignals(message)
     // rest still run, and signalsSkipped makes the gap visible.
     signalsSkipped++;
     logError('Signal 18 threw and was skipped: ' + signalError.toString());
+  }
+
+  // ── Signal 19: Casino-affiliate offer (v6.121.0) ─────────────────────────
+  // "Act Fast, Win Big" from ForYou@bonus224.com: "50 free spins ... 15x wagering within 2 weeks",
+  // zero on every other signal. CORROBORATION ONLY - no rule reads it; it is STRONG in
+  // hasCorroboratingSignal(), so Gmail must already have filed the message as spam. Needs the
+  // offer AND the wagering/responsible-gambling terms (GAMBLING_PROMO_PATTERNS) in ONE view of
+  // the text: the plain body, or the HTML with tags turned into spaces.
+  // Linear: two unanchored alternations with bounded quantifiers over text capped at
+  // LIMITS.maxRawScanChars by normalizeAdText().
+  try
+  {
+    const isGamblingPromo = function(text) {
+      const t = normalizeAdText(text);
+      return GAMBLING_PROMO_PATTERNS[0].test(t) && GAMBLING_PROMO_PATTERNS[1].test(t);
+    };
+    if (isGamblingPromo(body) || isGamblingPromo(stripHtmlTags(html)))
+    {
+      signals.gamblingPromo = true;
+      logDebug('Casino-affiliate offer: free spins / no-deposit bonus with wagering terms');
+    }
+  }
+  catch (signalError)
+  {
+    signalsSkipped++;
+    logError('Signal 19 threw and was skipped: ' + signalError.toString());
   }
 
   // ── Signal 2: Clickbait / sensationalism patterns ───────────────────────

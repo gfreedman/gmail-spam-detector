@@ -3967,7 +3967,7 @@ console.log('\n=== Signal 13: Bcc\'d ALL-CAPS free-mail note with an attachment 
     m.getRawContent = () => 'Subject: x\r\n\r\n' + html;
     return ctx.collectSignals(m);
   };
-  const OFFER = '50 free spins on Sweet Bonanza with code LEMISPORTS. 15x wagering within 2 weeks.';
+  const OFFER = '50 free spins on Sweet Bonanza with code PROMOCODE. 15x wagering within 2 weeks.';
   check('collectSignals: the offer in the plain body fires', sigFor(OFFER, '<p>x</p>').gamblingPromo === true);
   check('collectSignals: the offer only in the HTML fires',
         sigFor('', '<td>50 <b>free spins</b></td><td>15x wagering</td>').gamblingPromo === true);

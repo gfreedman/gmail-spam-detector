@@ -511,9 +511,14 @@ const SPONSORED_AD_PATTERNS = Object.freeze([
 /**
  * Casino-affiliate offer template (Signal 19, v6.121.0). Matched against normalizeAdText()
  * output (lower-case, entities decoded, whitespace collapsed), so no flags.
- *   [0] the OFFER: free/bonus spins, or a no-deposit bonus.
- *   [1] the TERMS a gambling offer must print: an "<N>x wagering" multiplier, a wagering
- *       requirement, or a responsible-gambling line (GambleAware, "gamble responsibly").
+ *   [0] the OFFER: free/bonus spins (space, hyphen or none), or a no-deposit bonus.
+ *   [1] the TERMS a gambling offer must print: a wagering/rollover/playthrough multiplier
+ *       ("35x wagering", "wager x35", "wagering: 35x"), a wagering requirement, or a
+ *       responsible-gambling line (GambleAware, "gamble responsibly").
+ * [0-9], never \d: Python's \d also matches Devanagari and Arabic-Indic digits (PR #50 review).
+ * Left out on review, as false-positive risk: "extra spin" (laundry, game shows), "responsible
+ * gambling" (news), "free rounds", "welcome bonus". Out of reach for text: "50 FS", non-English
+ * wording, image-only mail.
  * BOTH must appear. The 2026-12-12 miss ("Act Fast, Win Big", From ForYou@bonus224.com via
  * SendGrid: "50 free spins on Sweet Bonanza ... 15x wagering within 2 weeks") scored ZERO on
  * every other signal and waited out the 7-day Spam-folder grace.
@@ -523,8 +528,8 @@ const SPONSORED_AD_PATTERNS = Object.freeze([
  * @const {Array<RegExp>}
  */
 const GAMBLING_PROMO_PATTERNS = Object.freeze([
-  /(?<![a-z0-9])(?:free|bonus|extra) ?spins?(?![a-z0-9])|(?<![a-z0-9])no[ -]?deposit (?:bonus|spins?|free)/,
-  /(?<![a-z0-9.])\d{1,3} ?x ?wager|wager(?:ing)? requirements?|wagering (?:must|within|applies|of \d)|(?<![a-z0-9])(?:be ?)?gamble ?aware(?![a-z0-9])|gamble responsibly|gambling responsibly/
+  /(?<![a-z0-9])(?:free|bonus)[ -]?spins?(?![a-z0-9])|(?<![a-z0-9])no[ -]?deposit (?:bonus|spins?|free)/,
+  /(?<![a-z0-9.])[0-9]{1,3} ?x ?(?:wager|rollover|playthrough|play-through)|(?:wager(?:ing)?|rollover|playthrough):? ?x ?[0-9]{1,3}(?![0-9])|wager(?:ing)?:? [0-9]{1,3} ?x(?![a-z0-9])|wager(?:ing)? requirements?|wagering (?:must|within|applies|of [0-9])|(?<![a-z0-9])(?:be ?)?gamble ?aware(?![a-z0-9])|gamble responsibly|gambling responsibly/
 ]);
 
 /**

@@ -1,28 +1,27 @@
 Content-Type: multipart/alternative;
  boundary="ca5654ed831fa5affbb04e1f2617344325f1b0780df09551b99a41757c49"
-Date: Sat, 12 Dec 2026 19:11:05 +0000 (UTC)
-From: ForYou@bonus224.com
-Mime-Version: 1.0
-Subject: Test - =?UTF-8?B?4oCi?= Act Fast, Win Big
-Reply-To: ForYou@bonus224.com
-X-Entity-ID: u001.9KYRMtMV1gpvlVBwYruEYA==
-Received: from s.wrqvtvvn.outbound-mail.sendgrid.net
- (s.wrqvtvvn.outbound-mail.sendgrid.net. [149.72.120.130])        by
- mx.google.com with ESMTPS id
- 5614622812f47-57fe738aafesi3205408b6e.125.2026.12.12.11.11.06        for
- <recipient@example.com>        (version=TLS1_3 cipher=TLS_AES_128_GCM_SHA256
- bits=128/128);        Sat, 12 Dec 2026 11:11:06 -0800 (PST)
 Delivered-To: recipient@example.com
 Return-Path: <bounces+0000000-0000-recipient=example.com@sendgrid.net>
 Received-SPF: pass (google.com: domain of
  bounces+0000000-0000-recipient=example.com@sendgrid.net designates
  149.72.120.130 as permitted sender) client-ip=149.72.120.130;
 Authentication-Results: mx.google.com;       dkim=pass header.i=@sendgrid.net
- header.s=smtpapi header.b=gp7YEPcK;       spf=pass (google.com: domain of
+ header.s=smtpapi header.b=SCRUBBED;       spf=pass (google.com: domain of
  bounces+0000000-0000-recipient=example.com@sendgrid.net designates
  149.72.120.130 as permitted sender)
  smtp.mailfrom="bounces+0000000-0000-recipient=example.com@sendgrid.net"
+Date: Sat, 12 Dec 2026 19:11:05 +0000
+From: ForYou@bonus224.com
+Mime-Version: 1.0
+Subject: Test - =?utf-8?b?4oCi?= Act Fast, Win Big
+Reply-To: ForYou@bonus224.com
 To: recipient@example.com
+Received: from s.wrqvtvvn.outbound-mail.sendgrid.net
+ (s.wrqvtvvn.outbound-mail.sendgrid.net. [149.72.120.130])        by
+ mx.google.com with ESMTPS id
+ SCRUBBED-TRANSPORT-ID        for
+ <recipient@example.com>        (version=TLS1_3 cipher=TLS_AES_128_GCM_SHA256
+ bits=128/128);        Sat, 12 Dec 2026 11:11:06 -0800 (PST)
 Message-ID: <scrubbed-fixture@example.com>
 
 --ca5654ed831fa5affbb04e1f2617344325f1b0780df09551b99a41757c49
@@ -32,8 +31,8 @@ Content-Transfer-Encoding: quoted-printable
 
 Sportsbet.io: 50 free spins on Sweet Bonanza=20
 
- 50 free spins on Sweet Bonanza with code LEMISPORTS. First 5,000 users only.=
- 15x wagering within 2 weeks.=20
+ 50 free spins on Sweet Bonanza with code PROMOCODE. First 5,000 users only. =
+15x wagering within 2 weeks.=20
 
  Sportsbet .io=20
  CODE IS LIVE=20
@@ -48,17 +47,17 @@ Sportsbet.io: 50 free spins on Sweet Bonanza=20
  2 weeks to complete it=20
 
  YOUR CODE=20
- LEMISPORTS=20
+ PROMOCODE=20
 
  Sign up and claim 50 FS =E2=86=92=20
- t.ly/sportsbetlemi=20
+ affiliate-link.example.invalid=20
  Free spins are valid on Sweet Bonanza only. 15x wagering must be completed w=
 ithin 2 weeks. If the button doesn't work, copy the address into your browser=
 .=20
 
- lemias108.com 18+ Offer terms are set by Sportsbet.io and availability depen=
-ds on your country. This email contains an affiliate link. Set a budget, don'=
-t chase losses and never play with money you can't afford to lose.
+ affiliate.example.invalid 18+ Offer terms are set by Sportsbet.io and availa=
+bility depends on your country. This email contains an affiliate link. Set a =
+budget, don't chase losses and never play with money you can't afford to lose.
 
 --ca5654ed831fa5affbb04e1f2617344325f1b0780df09551b99a41757c49
 Mime-Version: 1.0
@@ -90,8 +89,8 @@ Content-Transfer-Encoding: quoted-printable
 </head>
 <body style=3D"margin:0;padding:0;background:#050b08;">
 <div style=3D"display:none;max-height:0;overflow:hidden;opacity:0;">50 free s=
-pins on Sweet Bonanza with code LEMISPORTS. First 5,000 users only. 15x wager=
-ing within 2 weeks.</div>
+pins on Sweet Bonanza with code PROMOCODE. First 5,000 users only. 15x wageri=
+ng within 2 weeks.</div>
 <table role=3D"presentation" width=3D"100%" cellpadding=3D"0" cellspacing=3D"=
 0" border=3D"0" bgcolor=3D"#050b08" style=3D"background:#050b08;"><tr><td ali=
 gn=3D"center" style=3D"padding:22px 12px;">
@@ -161,24 +160,24 @@ px dashed #38ff98;border-radius:14px;padding:14px 6px;">
 pacing:2px;color:#8fa89b;">YOUR CODE</div>
       <div class=3D"code" style=3D"padding-top:6px;font-family:Consolas,'Cour=
 ier New',monospace;font-size:28px;line-height:32px;font-weight:bold;letter-sp=
-acing:2px;color:#ffffff;">LEMISPORTS</div>
+acing:2px;color:#ffffff;">PROMOCODE</div>
     </td></tr></table></td></tr>
 
     <tr><td class=3D"pad" style=3D"padding:0 34px 8px;"><table role=3D"presen=
 tation" width=3D"100%" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><=
 td align=3D"center" bgcolor=3D"#38ff98" style=3D"background:#38ff98;border:1p=
-x solid #8dffc6;border-radius:13px;"><a href=3D"https://u120672528.ct.sendgri=
-d.net/ls/click?upn=3DSCRUBBED" style=3D"display:block;padding:18px 6px;font-s=
-ize:16px;line-height:20px;font-weight:bold;color:#04170d;text-decoration:none=
-;">Sign up and claim 50 FS =E2=86=92</a></td></tr></table></td></tr>
+x solid #8dffc6;border-radius:13px;"><a href=3D"https://u0000000.ct.sendgrid.=
+net/ls/click?upn=3DSCRUBBED" style=3D"display:block;padding:18px 6px;font-siz=
+e:16px;line-height:20px;font-weight:bold;color:#04170d;text-decoration:none;"=
+>Sign up and claim 50 FS =E2=86=92</a></td></tr></table></td></tr>
     <tr><td class=3D"pad" style=3D"padding:0 34px;"><table role=3D"presentati=
 on" width=3D"100%" cellpadding=3D"0" cellspacing=3D"0" border=3D"0"><tr><td a=
 lign=3D"center" bgcolor=3D"#07100c" style=3D"background:#07100c;border:1px so=
 lid #1e4532;border-radius:13px;padding:14px 4px;font-family:Consolas,'Courier=
  New',monospace;font-size:15px;line-height:20px;font-weight:bold;"><a href=3D=
-"https://u120672528.ct.sendgrid.net/ls/click?upn=3DSCRUBBED" style=3D"color:#=
-f2f3f5;text-decoration:none;">t.ly/sportsbetlemi</a></td></tr></table></td></=
-tr>
+"https://u0000000.ct.sendgrid.net/ls/click?upn=3DSCRUBBED" style=3D"color:#f2=
+f3f5;text-decoration:none;">affiliate-link.example.invalid</a></td></tr></tab=
+le></td></tr>
     <tr><td class=3D"pad" align=3D"center" style=3D"padding:10px 34px 28px;fo=
 nt-size:12.5px;line-height:18px;color:#8fa89b;">Free spins are valid on Sweet=
  Bonanza only. 15x wagering must be completed within 2 weeks. If the button d=
@@ -186,19 +185,19 @@ oesn't work, copy the address into your browser.</td></tr>
   </table></td></tr>
 
   <tr><td align=3D"center" style=3D"padding:20px 10px 0;font-size:12px;line-h=
-eight:19px;color:#74897e;"><a href=3D"https://u120672528.ct.sendgrid.net/ls/c=
-lick?upn=3DSCRUBBED" style=3D"color:#e6e7ea;text-decoration:none;font-weight:=
-bold;">lemias108.com</a><br><b style=3D"color:#e6e7ea;">18+</b> Offer terms a=
-re set by Sportsbet.io and availability depends on your country. This email c=
-ontains an affiliate link. Set a budget, don't chase losses and never play wi=
-th money you can't afford to lose.</td></tr>
+eight:19px;color:#74897e;"><a href=3D"https://u0000000.ct.sendgrid.net/ls/cli=
+ck?upn=3DSCRUBBED" style=3D"color:#e6e7ea;text-decoration:none;font-weight:bo=
+ld;">affiliate.example.invalid</a><br><b style=3D"color:#e6e7ea;">18+</b> Off=
+er terms are set by Sportsbet.io and availability depends on your country. Th=
+is email contains an affiliate link. Set a budget, don't chase losses and nev=
+er play with money you can't afford to lose.</td></tr>
 </table></td></tr></table>
-<img src=3D"https://u120672528.ct.sendgrid.net/wf/open?upn=3DSCRUBBED" alt=3D=
-"" width=3D"1" height=3D"1" border=3D"0" style=3D"height:1px !important;width=
-:1px !important;border-width:0 !important;margin-top:0 !important;margin-bott=
-om:0 !important;margin-right:0 !important;margin-left:0 !important;padding-to=
-p:0 !important;padding-bottom:0 !important;padding-right:0 !important;padding=
--left:0 !important;"/></body>
+<img src=3D"https://u0000000.ct.sendgrid.net/wf/open?upn=3DSCRUBBED" alt=3D""=
+ width=3D"1" height=3D"1" border=3D"0" style=3D"height:1px !important;width:1=
+px !important;border-width:0 !important;margin-top:0 !important;margin-bottom=
+:0 !important;margin-right:0 !important;margin-left:0 !important;padding-top:=
+0 !important;padding-bottom:0 !important;padding-right:0 !important;padding-l=
+eft:0 !important;"/></body>
 </html>
 
 --ca5654ed831fa5affbb04e1f2617344325f1b0780df09551b99a41757c49--

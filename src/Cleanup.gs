@@ -136,7 +136,8 @@ function swapSpamMissedForReview(thread, missedLabel, reason)
  * gamblingPromo (v6.121.0) is STRONG on its own, with no inbox rule: a free-spins or no-deposit
  * offer AND its wagering or responsible-gambling terms. Its false positive class is a casino the
  * owner really uses, or an article quoting an offer's terms, that Gmail ALSO filed as spam; the
- * cost is losing the 7-day grace (the Drive archive is written first).
+ * cost is losing the 7-day grace (the Drive archive is written first). Like Rules 13/14 it is
+ * gated on sender history in reviewGmailSpam(): a sender the owner has history with keeps the grace.
  *
  * sponsoredAdTemplate (v6.81.0) is STRONG on its own and is Rule 11: an ad
  * disclaimer, a "Sponsored Content" block and two "Sponsored by"/"Ad by" credits. It

@@ -1197,9 +1197,26 @@ SIGNAL18_FROZEN_NOW_MS = 1795478400000   # 2026-11-24T00:00:00Z
 _JS_WS_RUN = r'[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+'
 
 
+def _replace_angles(text, replacement, min_inner):
+    """Mirror of replaceAngles() in LinkGraph.gs: linear, unlike re.sub(r'<[^>]*>') (quadratic on '<' runs)."""
+    out, pos, lt = [], 0, text.find('<')
+    while lt != -1:
+        gt = text.find('>', lt + 1)
+        if gt == -1:
+            break
+        if gt - lt - 1 >= min_inner:
+            out.append(text[pos:lt] + replacement)
+            pos = gt + 1
+            lt = text.find('<', pos)
+        else:
+            lt = text.find('<', lt + 1)
+    out.append(text[pos:])
+    return ''.join(out)
+
+
 def _strip_html_view(html):
     """Mirror of stripHtmlTags(): tags become spaces, whitespace collapses."""
-    return re.sub(_JS_WS_RUN, ' ', re.sub(r'<[^>]*>', ' ', html or '')).strip()
+    return re.sub(_JS_WS_RUN, ' ', _replace_angles(html or '', ' ', 1)).strip()
 
 
 def _is_gambling_promo(text):

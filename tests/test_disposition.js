@@ -3986,6 +3986,9 @@ console.log('\n=== Signal 13: Bcc\'d ALL-CAPS free-mail note with an attachment 
   check('GAMBLING_PROMO appears in the signals CSV', ctx.buildSignalsCsv(alone).indexOf('GAMBLING_PROMO') !== -1);
   check('gambling-promo appears in the Spam-folder description',
         ctx.describeSignals(alone).indexOf('gambling-promo') !== -1);
+  const sf = fs.readFileSync(path.join(__dirname, '..', 'src', 'SpamFolder.gs'), 'utf8');
+  check('the Spam-folder review gates gamblingPromo on sender history (like Rules 13/14)',
+        /signals\.gamblingPromo\) &&/.test(sf) && /gamblingPromo: false \}\)\) &&\s*senderHistoryGate\(message\) !== false/.test(sf));
 
   // Cost on sender-controlled text, capped at maxRawScanChars by normalizeAdText.
   for (const [label, s] of [

@@ -32,6 +32,11 @@ detail plus the diffs.
   multiplier, a wagering requirement, or a responsible-gambling line) in one view of the text.
   Spam-folder corroboration only, no inbox rule, so it only ends the grace early for mail Gmail
   already filed as spam (archive written first). Catches the next domain the mailer moves to.
+- Review (PR #50): gated on sender history in the Spam-folder review like Rules 13/14 (a casino the
+  owner really uses keeps its grace); hyphenated `free-spins`; rollover/playthrough and `wager x35`
+  multipliers; `[0-9]` instead of `\d` (Python's `\d` matches non-ASCII digits); `extra spin` dropped;
+  the Python HTML view mirrors `replaceAngles()` (the regex was 3.8 s on 100 KB of `<`); affiliate link,
+  referral code and SendGrid ids scrubbed from the fixtures.
 - Fixtures: the real mail (scrubbed) in `spam_examples/`, and the same mail from an unlisted domain
   in `spam_folder_examples/`. Shared direct table `tests/gambling_promo_cases.json` runs through the
   shipped JS and the Python mirror.

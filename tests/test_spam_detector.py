@@ -502,6 +502,7 @@ def _load_gs_constants(source):
         'MILL_PROMO_PUBLISHERS':        _load_string_array(source, 'MILL_PROMO_PUBLISHERS', allow_spaces=True),
         'BAYES':                        _load_bayes_table(source),
         'SPONSORED_AD_PATTERNS':        _load_regex_array(source, 'SPONSORED_AD_PATTERNS'),
+        'GAMBLING_PROMO_PATTERNS':      _load_regex_array(source, 'GAMBLING_PROMO_PATTERNS'),
         'RANDOM_LOCAL_PART_PATTERNS':   _load_regex_array(source, 'RANDOM_LOCAL_PART_PATTERNS'),
         'IMPERSONATED_SUPPORT_BRANDS':  _load_string_array(
             source, 'IMPERSONATED_SUPPORT_BRANDS', allow_spaces=True),
@@ -573,6 +574,9 @@ CALENDAR_LURE_PATTERNS          = _gs['CALENDAR_LURE_PATTERNS']
 CALENDAR_SAFE_LINK_DOMAINS      = _gs['CALENDAR_SAFE_LINK_DOMAINS']
 HEADLINE_NAME_SEPARATORS        = _gs['HEADLINE_NAME_SEPARATORS']
 SPONSORED_AD_PATTERNS           = _gs['SPONSORED_AD_PATTERNS']
+GAMBLING_PROMO_PATTERNS         = _gs['GAMBLING_PROMO_PATTERNS']
+# Signal 19 direct table, shared with test_disposition.js so both languages pin the same cases.
+GAMBLING_PROMO_CASES = json.loads((Path(__file__).parent / 'gambling_promo_cases.json').read_text(encoding='utf-8'))
 MILL_POSTAL_NEEDLES             = _gs['MILL_POSTAL_NEEDLES']
 MILL_PROMO_PUBLISHERS           = _gs['MILL_PROMO_PUBLISHERS']
 
@@ -1189,6 +1193,21 @@ def _unknown_tld_org_domain(host):
 SIGNAL18_FROZEN_NOW_MS = 1795478400000   # 2026-11-24T00:00:00Z
 
 
+# JS stripHtmlTags() collapses /\s+/; spell the JS \s set out (Python's \s differs).
+_JS_WS_RUN = r'[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+'
+
+
+def _strip_html_view(html):
+    """Mirror of stripHtmlTags(): tags become spaces, whitespace collapses."""
+    return re.sub(_JS_WS_RUN, ' ', re.sub(r'<[^>]*>', ' ', html or '')).strip()
+
+
+def _is_gambling_promo(text):
+    """Mirror of Signal 19's isGamblingPromo() in Signals.gs (v6.121.0)."""
+    t = _normalize_ad_text(text)
+    return bool(GAMBLING_PROMO_PATTERNS[0].search(t)) and bool(GAMBLING_PROMO_PATTERNS[1].search(t))
+
+
 def _fake_tld_sender(from_header, raw, now_ms):
     """Mirror of fakeTldSender() in Text.gs (Signal 18, v6.110.0)."""
     import datetime
@@ -1490,6 +1509,7 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
                     'mill_footer_address': False,
                     'pitch_score': False,
                     'fake_tld_sender': False,
+                    'gambling_promo': False,
                     'matched_patterns': ['whitelisted']}, False, ''
 
     # Initialize signal accumulators — each detection phase populates one signal
@@ -1514,6 +1534,7 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
         'mill_footer_address': False,
         'pitch_score': False,
         'fake_tld_sender': False,
+        'gambling_promo': False,
         'matched_patterns': []          # Audit trail of which patterns fired
     }
 
@@ -1659,6 +1680,13 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
     if _fake_tld_sender(from_field, raw, SIGNAL18_FROZEN_NOW_MS):
         signals['fake_tld_sender'] = True
         signals['matched_patterns'].append('fake_tld_sender')
+
+    # ── Signal 19: Casino-affiliate offer (v6.121.0) ─────────────────────────
+    # Spam-folder corroboration only. Mirrors Signal 19 in Signals.gs: the offer AND the
+    # wagering/responsible-gambling terms in one view (plain body, or tags-as-spaces HTML).
+    if _is_gambling_promo(body) or _is_gambling_promo(_strip_html_view(html)):
+        signals['gambling_promo'] = True
+        signals['matched_patterns'].append('gambling_promo')
 
     # ── Signal: Clickbait pattern count ────────────────────────────────────
     # Each matching pattern increments the counter independently — this allows
@@ -2644,7 +2672,7 @@ def run_parity_tests():
     #
     # If you added or removed a signal, change this number deliberately and
     # mirror the signal in analyze_email().
-    EXPECTED_SIGNAL_COUNT = 21  # 21 since v6.110.0 (fakeTldSender)
+    EXPECTED_SIGNAL_COUNT = 22  # 22 since v6.121.0 (gamblingPromo)
     if len(js_keys) != EXPECTED_SIGNAL_COUNT:
         failures.append(
             f'the JS source exposes {len(js_keys)} detection signals, expected '
@@ -3164,7 +3192,7 @@ def run_edge_case_tests():
                   sig['calendar_lure'] or sig['empty_subject_with_attachment'] or
                   sig['attachment_payload_scam'] or sig['sponsored_ad_template'] or
                   sig['blacklisted_relay_identity'] or sig['mill_footer_address'] or
-                  sig['pitch_score'] or sig['fake_tld_sender'])
+                  sig['pitch_score'] or sig['fake_tld_sender'] or sig['gambling_promo'])
         weak = (sig['clickbait_count'] + sig['fear_mongering'] +
                 sig['marketing_format'] +
                 (sig['suspicious_from_name'] or sig['headline_from_name']))
@@ -3257,6 +3285,12 @@ def run_edge_case_tests():
     _ham18 = [f.name for f in sorted((Path(__file__).parent / 'ham_examples').glob('*.eml'))
               if analyze_email(*parse_eml(f))[0]['fake_tld_sender']]
     check('Signal 18 fires on no ham fixture', not _ham18, repr(_ham18))
+    # Signal 19 (v6.121.0): offer AND terms, both required; the same table test_disposition.js pins in JS.
+    for _txt, _want, _why in GAMBLING_PROMO_CASES:
+        check(f'Signal 19 mirror: {_why}', _is_gambling_promo(_txt) == _want)
+    _ham19 = [f.name for f in sorted((Path(__file__).parent / 'ham_examples').glob('*.eml'))
+              if analyze_email(*parse_eml(f))[0]['gambling_promo']]
+    check('Signal 19 fires on no ham fixture', not _ham19, repr(_ham19))
     sf_dir = Path(__file__).parent / 'spam_folder_examples'
     for f in sorted(sf_dir.glob('*.eml')):
         sig, _, _ = analyze_email(*parse_eml(f))

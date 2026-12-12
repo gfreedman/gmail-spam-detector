@@ -509,6 +509,25 @@ const SPONSORED_AD_PATTERNS = Object.freeze([
 ]);
 
 /**
+ * Casino-affiliate offer template (Signal 19, v6.121.0). Matched against normalizeAdText()
+ * output (lower-case, entities decoded, whitespace collapsed), so no flags.
+ *   [0] the OFFER: free/bonus spins, or a no-deposit bonus.
+ *   [1] the TERMS a gambling offer must print: an "<N>x wagering" multiplier, a wagering
+ *       requirement, or a responsible-gambling line (GambleAware, "gamble responsibly").
+ * BOTH must appear. The 2026-12-12 miss ("Act Fast, Win Big", From ForYou@bonus224.com via
+ * SendGrid: "50 free spins on Sweet Bonanza ... 15x wagering within 2 weeks") scored ZERO on
+ * every other signal and waited out the 7-day Spam-folder grace.
+ * CORROBORATION ONLY: no inbox rule reads it, so it can only shorten the grace for mail Gmail
+ * already filed as spam. "play responsibly" is left out: sports leagues and video-game
+ * publishers print it without any wager.
+ * @const {Array<RegExp>}
+ */
+const GAMBLING_PROMO_PATTERNS = Object.freeze([
+  /(?<![a-z0-9])(?:free|bonus|extra) ?spins?(?![a-z0-9])|(?<![a-z0-9])no[ -]?deposit (?:bonus|spins?|free)/,
+  /(?<![a-z0-9.])\d{1,3} ?x ?wager|wager(?:ing)? requirements?|wagering (?:must|within|applies|of \d)|(?<![a-z0-9])(?:be ?)?gamble ?aware(?![a-z0-9])|gamble responsibly|gambling responsibly/
+]);
+
+/**
  * Footer postal addresses seen on 4+ spam fixtures across several brand domains
  * (one street address behind five sender domains - the cheap-to-match,
  * costly-to-change tell). Normalised: lower-case, letters and digits, single spaces.

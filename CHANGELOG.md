@@ -20,6 +20,22 @@ detail plus the diffs.
 
 ---
 
+## v6.121.0
+
+**Casino-affiliate offers corroborate Gmail's spam verdict; bonus224.com blacklisted.**
+
+- Miss (2026-12-12): "Test - • Act Fast, Win Big" from `ForYou@bonus224.com` (SendGrid), a Sportsbet.io
+  "50 free spins ... 15x wagering" affiliate mail, landed in Gmail Spam and scored ZERO on every signal,
+  so it was set to wait out the 7-day grace.
+- `bonus224.com` is a full-domain blacklist entry: Rule 1 deletes it on the From address alone.
+- Signal 19 `gamblingPromo`: a free/bonus-spins or no-deposit offer AND its terms (an `<N>x wager`
+  multiplier, a wagering requirement, or a responsible-gambling line) in one view of the text.
+  Spam-folder corroboration only, no inbox rule, so it only ends the grace early for mail Gmail
+  already filed as spam (archive written first). Catches the next domain the mailer moves to.
+- Fixtures: the real mail (scrubbed) in `spam_examples/`, and the same mail from an unlisted domain
+  in `spam_folder_examples/`. Shared direct table `tests/gambling_promo_cases.json` runs through the
+  shipped JS and the Python mirror.
+
 ## v6.120.0
 
 **The blacklist sees through Apple Hide My Email.**

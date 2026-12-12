@@ -1,6 +1,6 @@
 /**
  * Gmail Spam Detector - Google Apps Script
- * @version 6.120.0
+ * @version 6.121.0
  *
  * Automated spam detection and destruction for Gmail. Runs on a 10-minute
  * trigger (a scheduled task), scanning the inbox for unprocessed emails and
@@ -103,7 +103,7 @@
  *
  * @const {string}
  */
-const SCRIPT_VERSION = '6.120.0';
+const SCRIPT_VERSION = '6.121.0';
 
 const CONFIG = Object.freeze({
   /** Max emails per run — prevents Apps Script 6-minute execution timeout */
@@ -234,7 +234,10 @@ const DEFAULT_DOMAINS = Object.freeze({
     // v6.119.0: True Sanity, a Shopify jewellery store mailing through Klaviyo and Shopify Email.
     // The owner reports its mail as spam. Ordinary retail promo, so zero signals fired and
     // no content rule should fire on it; the domain is the only honest key.
-    'truesanity.com'
+    'truesanity.com',
+    // v6.121.0: casino-affiliate mailer ("Act Fast, Win Big", Sportsbet.io free spins, via
+    // SendGrid). Zero signals fired; the owner reports it as spam.
+    'bonus224.com'
   ])
 });
 

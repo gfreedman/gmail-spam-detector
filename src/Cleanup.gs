@@ -133,6 +133,11 @@ function swapSpamMissedForReview(thread, missedLabel, reason)
  * private suffix not in PRIVATE_TLDS whose unsubscribe link points at ANOTHER private organisation.
  * It abstains entirely once the snapshot is a year old. It closed the "Photos & Videos at Risk" storage scam (FEAR only).
  *
+ * gamblingPromo (v6.121.0) is STRONG on its own, with no inbox rule: a free-spins or no-deposit
+ * offer AND its wagering or responsible-gambling terms. Its false positive class is a casino the
+ * owner really uses, or an article quoting an offer's terms, that Gmail ALSO filed as spam; the
+ * cost is losing the 7-day grace (the Drive archive is written first).
+ *
  * sponsoredAdTemplate (v6.81.0) is STRONG on its own and is Rule 11: an ad
  * disclaimer, a "Sponsored Content" block and two "Sponsored by"/"Ad by" credits. It
  * closed "The 1973 Loophole", which scored zero on every other signal. Its false
@@ -163,6 +168,7 @@ function hasCorroboratingSignal(signals)
       signals.millFooterAddress ||
       signals.pitchScore ||
       signals.fakeTldSender ||
+      signals.gamblingPromo ||
       signals.emptySubjectWithAttachment)
   {
     return true;

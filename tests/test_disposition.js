@@ -2107,7 +2107,7 @@ console.log('\n=== the sweep refuses to run if it cannot identify our verdicts =
                  'brandMismatchedCta', 'freeMailRandomLocal', 'callbackPhishing',
                  'selfNamedSender', 'calendarLure', 'headlineFromName',
                  'attachmentPayloadScam', 'sponsoredAdTemplate', 'blacklistedRelayIdentity',
-                 'millFooterAddress', 'pitchScore', 'fakeTldSender'];
+                 'millFooterAddress', 'pitchScore', 'fakeTldSender', 'gamblingPromo'];
 
   // Guard the guard: if collectSignals() grows a signal this list does not
   // know about, the sweep below silently stops being exhaustive.
@@ -2121,7 +2121,7 @@ console.log('\n=== the sweep refuses to run if it cannot identify our verdicts =
                   'freeMailRandomLocal', 'callbackPhishing', 'emptySubjectWithAttachment',
                   'selfNamedSender', 'calendarLure', 'attachmentPayloadScam',
                   'sponsoredAdTemplate', 'blacklistedRelayIdentity', 'millFooterAddress', 'pitchScore',
-                  'fakeTldSender'];
+                  'fakeTldSender', 'gamblingPromo'];
   let combos = 0, disagreements = [], uncorroborated = [], offSpec = [];
   for (let mask = 0; mask < (1 << BOOLS.length); mask++) {
     for (let cb = 0; cb <= 4; cb++) {
@@ -3942,6 +3942,62 @@ console.log('\n=== Signal 13: Bcc\'d ALL-CAPS free-mail note with an attachment 
   check('a 100K From with an interior whitespace run stays fast (< 200 ms)', Date.now() - t1 < 200, (Date.now() - t1) + ' ms');
   check('the From is still trimmed of CR/LF/space/tab at both ends',
         fires('\r\n\t Cloud <a@x.ymv> \t\r\n', '<http://u.qkx/>'));
+}
+
+// ── Signal 19: gamblingPromo (v6.121.0) ─────────────────────────────────
+// The direct table is tests/gambling_promo_cases.json; the Python suite runs the same rows
+// through its mirror.
+{
+  console.log('\n=== Signal 19: gamblingPromo ===');
+  const ctx = makeCtx();
+  const fs = require('fs');
+  const path = require('path');
+  const P = ctx.GAMBLING_PROMO_PATTERNS || vm.runInContext('GAMBLING_PROMO_PATTERNS', ctx);
+  const isPromo = (t) => { const n = ctx.normalizeAdText(t); return P[0].test(n) && P[1].test(n); };
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'gambling_promo_cases.json'), 'utf8'));
+  for (const [txt, want, why] of cases) check('direct: ' + why, isPromo(txt) === want, JSON.stringify(txt));
+  check('the table has both outcomes', cases.some(c => c[1]) && cases.some(c => !c[1]));
+
+  const sigFor = (plain, html) => {
+    const m = phishMessage('mT19');
+    m.getFrom = () => 'ForYou@bonus-elsewhere.example';
+    m.getSubject = () => 'Test - • Act Fast, Win Big';
+    m.getPlainBody = () => plain;
+    m.getBody = () => html;
+    m.getRawContent = () => 'Subject: x\r\n\r\n' + html;
+    return ctx.collectSignals(m);
+  };
+  const OFFER = '50 free spins on Sweet Bonanza with code LEMISPORTS. 15x wagering within 2 weeks.';
+  check('collectSignals: the offer in the plain body fires', sigFor(OFFER, '<p>x</p>').gamblingPromo === true);
+  check('collectSignals: the offer only in the HTML fires',
+        sigFor('', '<td>50 <b>free spins</b></td><td>15x wagering</td>').gamblingPromo === true);
+  check('collectSignals: the offer without terms does not fire',
+        sigFor('50 free spins on Sweet Bonanza.', '<p>50 free spins</p>').gamblingPromo === false);
+  check('collectSignals: offer in one view, terms only in the other, does not fire',
+        sigFor('50 free spins', '<p>15x wagering</p>').gamblingPromo === false);
+
+  // Wiring: corroboration only.
+  const alone = { clickbaitCount: 0, gamblingPromo: true };
+  check('gamblingPromo alone is NOT an inbox conviction',
+        ctx.makeVerdict(alone) === false && ctx.getRuleFromSignals(alone).rule === 'NONE');
+  check('gamblingPromo + bulk is NOT an inbox conviction',
+        ctx.makeVerdict({ clickbaitCount: 0, gamblingPromo: true, bulkEmailService: true }) === false);
+  check('gamblingPromo corroborates a Gmail Spam verdict', ctx.hasCorroboratingSignal(alone) === true);
+  check('GAMBLING_PROMO appears in the signals CSV', ctx.buildSignalsCsv(alone).indexOf('GAMBLING_PROMO') !== -1);
+  check('gambling-promo appears in the Spam-folder description',
+        ctx.describeSignals(alone).indexOf('gambling-promo') !== -1);
+
+  // Cost on sender-controlled text, capped at maxRawScanChars by normalizeAdText.
+  for (const [label, s] of [
+    ['digits', '1'.repeat(100000)],
+    ['digit-space runs', '1 '.repeat(50000)],
+    ['no-deposit prefix', 'no '.repeat(33000)],
+    ['free prefix', 'free '.repeat(20000) + 'x wager'],
+    ['wager prefix', 'wager '.repeat(16000)]]) {
+    const t0 = Date.now();
+    isPromo(s);
+    check('100 KB of ' + label + ' stays fast (< 200 ms)', Date.now() - t0 < 200, (Date.now() - t0) + ' ms');
+  }
 }
 
 // ── Direct tables for the v6.110/v6.112 helpers (indirect coverage alone hid edge cases) ──

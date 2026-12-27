@@ -1,6 +1,6 @@
 /**
  * Gmail Spam Detector - Google Apps Script
- * @version 6.122.0
+ * @version 6.123.0
  *
  * Automated spam detection and destruction for Gmail. Runs on a 10-minute
  * trigger (a scheduled task), scanning the inbox for unprocessed emails and
@@ -103,7 +103,7 @@
  *
  * @const {string}
  */
-const SCRIPT_VERSION = '6.122.0';
+const SCRIPT_VERSION = '6.123.0';
 
 const CONFIG = Object.freeze({
   /** Max emails per run — prevents Apps Script 6-minute execution timeout */
@@ -237,7 +237,11 @@ const DEFAULT_DOMAINS = Object.freeze({
     'truesanity.com',
     // v6.121.0: casino-affiliate mailer ("Act Fast, Win Big", Sportsbet.io free spins, via
     // SendGrid). Zero signals fired; the owner reports it as spam.
-    'bonus224.com'
+    'bonus224.com',
+    // v6.123.0: Trade Signal Watch, Immersion Technologies LLC's third brand (after
+    // morningstockadviser and economicrulebook.com), now on the Cyberimpact relay, so
+    // Signal 15 only. The operator's name is a Rule 13 needle for the next brand.
+    'tradesignalwatch.com'
   ])
 });
 

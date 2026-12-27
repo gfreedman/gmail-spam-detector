@@ -288,6 +288,7 @@ function buildSignalsCsv(signals)
   if (signals.pitchScore)                 parts.push('PITCH_SCORE');
   if (signals.fakeTldSender)              parts.push('FAKE_TLD_SENDER');
   if (signals.gamblingPromo)              parts.push('GAMBLING_PROMO');
+  if (signals.accountReviewLure)          parts.push('ACCOUNT_REVIEW_LURE');
   // Surfaced in the Sheet so a degraded verdict is visible in the log, not
   // just in an execution transcript nobody reads.
   if (signals._degraded)                  parts.push('DEGRADED');

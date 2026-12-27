@@ -175,6 +175,7 @@ function collectSignals(message)
     millFooterAddress: false,          // a known mill footprint (address, operator name, Sponsored Content publisher credit) in sender-authored text + List-Unsubscribe; Rule 13 (DELETES, archived first)
     fakeTldSender: false,              // From AND every unsubscribe host on a TLD not in the root zone, no aligned DKIM; Spam-folder corroboration only (v6.110.0)
     gamblingPromo: false,              // casino-affiliate offer: free spins / no-deposit bonus AND wagering terms; Spam-folder corroboration only (v6.121.0)
+    accountReviewLure: false,          // fake wallet/account "review" notice; Spam-folder corroboration only (v6.122.0)
     pitchScore: false                  // List-Unsubscribe + a finance-pitch word/link-host score over the threshold; Rule 14 (DELETES, archived first; no-history gate in analyzeMessage)
   };
 
@@ -693,6 +694,34 @@ function collectSignals(message)
   {
     signalsSkipped++;
     logError('Signal 19 threw and was skipped: ' + signalError.toString());
+  }
+
+  // ── Signal 20: Fake account-review notice (v6.122.0) ─────────────────────
+  // "Trust Info#59664" and "Ledginfo#59664", sent through a hacked newsletter account, so the
+  // sending domain is honest and authenticated. CORROBORATION ONLY - no rule reads it, and
+  // reviewGmailSpam() gates it on sender history. See ACCOUNT_REVIEW_PATTERNS.
+  // Both halves must sit in ONE view of the text. Linear: bounded quantifiers over capped text.
+  try
+  {
+    const lureHost = senderAddress.substring(senderAddress.lastIndexOf('@') + 1).toLowerCase();
+    const lureName = normalizeAdText(stripTrailingAngle(from)).trim();
+    const isReviewLure = function(text) {
+      const t = normalizeAdText(text).trim();
+      const P = ACCOUNT_REVIEW_PATTERNS;
+      return (P[0].test(t) && P[1].test(t) && P[2].test(lureName) &&
+              !hostOnList(lureHost, WALLET_BRAND_DOMAINS)) ||
+             (P[3].test(lureName) && P[4].test(t));
+    };
+    if (isReviewLure(body) || isReviewLure(stripHtmlTags(html)))
+    {
+      signals.accountReviewLure = true;
+      logDebug('Fake account-review notice');
+    }
+  }
+  catch (signalError)
+  {
+    signalsSkipped++;
+    logError('Signal 20 threw and was skipped: ' + signalError.toString());
   }
 
   // ── Signal 2: Clickbait / sensationalism patterns ───────────────────────

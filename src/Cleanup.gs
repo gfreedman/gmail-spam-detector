@@ -139,6 +139,10 @@ function swapSpamMissedForReview(thread, missedLabel, reason)
  * cost is losing the 7-day grace (the Drive archive is written first). Like Rules 13/14 it is
  * gated on sender history in reviewGmailSpam(): a sender the owner has history with keeps the grace.
  *
+ * accountReviewLure (v6.122.0) is STRONG on its own, with no inbox rule, and gated on sender
+ * history like gamblingPromo: a fake wallet/account "review" notice. The cost of a false positive
+ * is the 7-day grace on mail Gmail already filed as spam (archive written first).
+ *
  * sponsoredAdTemplate (v6.81.0) is STRONG on its own and is Rule 11: an ad
  * disclaimer, a "Sponsored Content" block and two "Sponsored by"/"Ad by" credits. It
  * closed "The 1973 Loophole", which scored zero on every other signal. Its false
@@ -170,6 +174,7 @@ function hasCorroboratingSignal(signals)
       signals.pitchScore ||
       signals.fakeTldSender ||
       signals.gamblingPromo ||
+      signals.accountReviewLure ||
       signals.emptySubjectWithAttachment)
   {
     return true;

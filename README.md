@@ -531,7 +531,7 @@ addToWhitelist('domain.com');
 │   ├── spam_examples/           # Real spam .eml files (73)
 │   ├── scam_examples/           # Scam .eml files (8)
 │   ├── ham_examples/            # Legitimate .eml files (40)
-│   └── spam_folder_examples/    # Gmail-flagged .eml that must corroborate (5)
+│   └── spam_folder_examples/    # Gmail-flagged .eml that must corroborate (7)
 └── .github/workflows/           # CI/CD pipeline
 ```
 

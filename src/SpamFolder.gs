@@ -134,16 +134,17 @@ function reviewGmailSpam(forceFullReview)
             continue;
           }
 
-          // Rules 13 and 14 (millFooterAddress, pitchScore) and Signal 19 (gamblingPromo, v6.121.0)
+          // Rules 13 and 14 (millFooterAddress, pitchScore) and Signals 19 and 20 (gamblingPromo, accountReviewLure)
           // corroborate only for a sender the user has NO history with (for Signal 19: a casino the
           // owner really uses, whose mail Gmail misfiled, keeps its grace period): this path reads signals directly, so analyzeMessage()'s gate does
           // not apply here. If one of them is the ONLY strong evidence and the history is not exactly
           // "none", Gmail's word alone stands and the message waits out the grace period like any
           // other uncorroborated one.
           let corroborated = hasCorroboratingSignal(signals);
-          if (corroborated && (signals.pitchScore || signals.millFooterAddress || signals.gamblingPromo) &&
+          if (corroborated && (signals.pitchScore || signals.millFooterAddress || signals.gamblingPromo ||
+               signals.accountReviewLure) &&
               !hasCorroboratingSignal(Object.assign({}, signals,
-                { pitchScore: false, millFooterAddress: false, gamblingPromo: false })) &&
+                { pitchScore: false, millFooterAddress: false, gamblingPromo: false, accountReviewLure: false })) &&
               senderHistoryGate(message) !== false)
           {
             corroborated = false;
@@ -460,6 +461,7 @@ function describeSignals(signals)
   if (signals.pitchScore)                    fired.push('pitch-score');
   if (signals.fakeTldSender)                 fired.push('fake-tld-sender');
   if (signals.gamblingPromo)                 fired.push('gambling-promo');
+  if (signals.accountReviewLure)             fired.push('account-review-lure');
 
   // Parenthesised and last, deliberately. Bulk routing corroborates nothing on
   // its own — hasCorroboratingSignal() excludes it because virtually every

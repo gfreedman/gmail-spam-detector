@@ -1,15 +1,15 @@
 Delivered-To: recipient@example.com
 Received: from mx.newsletter-relay.example (mx.newsletter-relay.example. [192.0.2.10])
         by mx.google.com with ESMTPS id scrubbed
-        for <recipient@example.com>; Mon, 21 Dec 2026 15:51:28 -0800 (PST)
+        for <recipient@example.com>; Tue, 1 Dec 2026 12:00:00 +0000
 Authentication-Results: mx.google.com;
-       dkim=pass header.i=@theatre.example header.s=scrubbed;
+       dkim=pass header.i=@business.example header.s=scrubbed;
        spf=pass smtp.mailfrom=bounce@newsletter-relay.example;
-       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=theatre.example
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=business.example
 MIME-Version: 1.0
-Date: Tue, 22 Dec 2026 00:50:37 +0100
+Date: Tue, 1 Dec 2026 12:00:00 +0000
 Subject: =?UTF-8?q?Let=E2=80=99s_get_you_back_in?=
-From: "Ledginfo#59664" <info@theatre.example>
+From: "Ledginfo#59664" <info@business.example>
 List-Unsubscribe: <https://newsletter-relay.example/unsubscribe>
 Message-ID: <scrubbed-1@newsletter-relay.example>
 To: recipient@example.com

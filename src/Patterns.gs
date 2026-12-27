@@ -540,29 +540,30 @@ const GAMBLING_PROMO_PATTERNS = Object.freeze([
  *       "&copy;" is spelled out because decodeHtmlEntities() does not decode it.
  *   [1] the ask: confirm/verify/review your wallet or account.
  *   [2] a display name that borrows the brand. Without it, a security newsletter quoting the
- *       scam fired (PR review); it is also what makes bare "Ledger" safe in [0].
+ *       scam fired (PR review). Bare "Ledger" stays out of [0]: "(c) 2026 Ledger, Inc." is
+ *       an ordinary bookkeeping firm.
  * Branch B needs [3] and [4]:
- *   [3] a display name ending "info#<digits>" ("Ledginfo#59664"). Not any "#<digits>":
- *       "Ticket#48213" and "Order#10234" are real helpdesk and shop names.
+ *   [3] a display name ending "<wallet brand> info#<digits>" ("Ledginfo#59664"). Not any
+ *       "#<digits>": "Ticket#48213" and "Patient Info #20391" are plausible real names.
  *   [4] the pretext: a "routine review".
- * The 2026-12-21 misses came from a theatre's hacked CleverReach account (its own warning mail
- * says so), DMARC pass, zero on every signal. The domain is a real business: never blacklist it.
+ * The December 2026 misses came through a real business's hacked newsletter account, DMARC pass,
+ * zero on every signal. The domain is the victim's: never blacklist it.
  * [0-9], never \d: Python's \d also matches non-ASCII digits.
  * @const {Array<RegExp>}
  */
 const ACCOUNT_REVIEW_PATTERNS = Object.freeze([
-  /(?:\u00a9|&copy;|\(c\)|copyright)[ ,]{0,2}(?:20[0-9]{2}(?: ?- ?20[0-9]{2})?[ ,]{0,2})?(?:trust ?wallet|metamask|ledger(?: sas)?|trezor)(?= ?(?:[.,|]|all rights|$))/,
+  /(?:\u00a9|&copy;|\(c\)|copyright)[ ,]{0,2}(?:20[0-9]{2}(?: ?- ?20[0-9]{2})?[ ,]{0,2})?(?:trust ?wallet|metamask|ledger sas|trezor)(?= ?(?:[.,|]|all rights|$))/,
   /(?<![a-z])(?:confirm|verify|review|restore|validate) (?:your|my) (?:current |crypto )?(?:wallet|account)/,
   /trust|metamask|ledg|trez/,
-  /info ?#[0-9]{4,6}$/,
+  /(?:trust|metamask|ledg|trez)[a-z]* ?info ?#[0-9]{4,6}$/,
   /(?<![a-z])routine (?:security )?review(?![a-z])/
 ]);
 
-/** Hosts that may print a wallet brand's copyright line (Signal 20). zendesk.com: a brand's
+/** Hosts that may print a wallet brand's copyright line (Signal 20). Helpdesk hosts: a brand's
  *  support desk may send from there; a scam that does only waits out the grace. */
 const WALLET_BRAND_DOMAINS = Object.freeze([
   'trustwallet.com', 'metamask.io', 'consensys.io', 'consensys.net',
-  'ledger.com', 'ledger.fr', 'trezor.io', 'satoshilabs.com', 'zendesk.com'
+  'ledger.com', 'ledger.fr', 'trezor.io', 'satoshilabs.com', 'zendesk.com', 'freshdesk.com'
 ]);
 
 /**

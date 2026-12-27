@@ -20,6 +20,25 @@ detail plus the diffs.
 
 ---
 
+## v6.123.0
+
+**Trade Signal Watch blacklisted; repeat mill operators recorded by name; the tests now read HTML-only mail as Gmail does.**
+
+- Miss (2026-12-27): "The dollar reset happened in secret", Trade Signal Watch via Cyberimpact, stamped
+  SpamChecked two minutes after it arrived. It is the third brand of Immersion Technologies LLC, whose
+  footer had been in `tests/spam_examples` under morningstockadviser since April 2026 and was never
+  made a Rule 13 needle.
+- `tradesignalwatch.com` is a full-domain blacklist entry (Rule 12, behind the relay).
+- `MILL_POSTAL_NEEDLES` gains the footer phrases of five operators that run several brands in the
+  fixtures: Immersion Technologies, Terratrance Technologies, Finance & Investing Traffic, Platoon
+  Marketing, Stark Media. A new brand from any of them is caught by Rule 13 without a release. Phrases,
+  not bare names, where an unrelated firm could share the name.
+- Test bug: `parse_eml()` counted `<style>` text as body words on HTML-only mail. This miss scored 595
+  (caught by Rule 14) in the harness and 525 on its visible text, under the 550 bar. The harness now
+  drops style, script, head and comments and decodes entities.
+- Retraining `BAYES_TABLE` was measured and rejected: this mail reached 555, but seven spam fixtures
+  fell below 550.
+
 ## v6.122.0
 
 **Fake wallet "account review" notices corroborate Gmail's spam verdict.**

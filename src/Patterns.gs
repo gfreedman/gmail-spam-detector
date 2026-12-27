@@ -601,7 +601,21 @@ const MILL_POSTAL_NEEDLES = Object.freeze([
   // globalaxisintel.com, monevex.com). Its postal address, 254 Chapman Rd Ste 208
   // Newark DE, is a registered-agent address shared by thousands of firms, so it
   // is left out under the rule above; the LLC name is the mill's own.
-  'alpha one marketers llc'
+  'alpha one marketers llc',
+  // v6.123.0: operators that print one legal name under two or more brands in the fixtures.
+  // Trade Signal Watch reached the inbox because Immersion's name, in our corpus since April
+  // 2026, had never been recorded. Each entry is the mill's own footer PHRASE, not the bare
+  // name, wherever an unrelated firm could plausibly share the name; only "Terratrance"
+  // (a coined word) and the two Finance & Investing Traffic forms stand alone.
+  // 260 Chapman Rd is a shared office address: it counts only with the LLC name before it.
+  'produced by immersion technologies llc',                    // morningstockadviser, tradesignalwatch
+  'immersion technologies llc 260 chapman rd newark',          // morningstockadviser, economicrulebook
+  'terratrance technologies llc',                              // financeinsiderpro, finrisex, dailyfinbrief...
+  'finance and investing traffic llc',                         // saferetirementreports, onlineinvestingdaily...
+  'finance investing traffic fit llc',                         // beststockvillage
+  'newsletter on behalf of platoon marketing llc',             // smartinvestmenttools, investorbusinesstalk
+  'part of stark media llc',                                   // thinkrichtoday
+  'without written permission from stark media llc'            // budgetingjournals
 ]);
 
 /**

@@ -2639,6 +2639,32 @@ console.log('\n=== Signal 14 / Rule 11: sponsored-ad template (deletes) ===');
             ops2.indexOf('driveCreateFile') !== -1 && ops2.indexOf('driveCreateFile') < ops2.indexOf('batchDelete') &&
             r.logs.some(l => /1 newly-matching.*1 deleted.*0 held/.test(l)), JSON.stringify({ ops: ops2, logs: r.logs }));
     }
+    // v6.123.0: the 2026-12-27 Trade Signal Watch miss, on the path it takes: in the inbox,
+    // SpamChecked, one message. Real HTML, scrubbed.
+    {
+      const fsx = require('fs'), pathx = require('path');
+      const eml = fsx.readFileSync(pathx.join(__dirname, 'spam_examples',
+                  'The dollar reset happened in secret - Trade Signal Watch.eml'), 'utf8');
+      const hx = (n) => (eml.match(new RegExp('^' + n + ': (.*)$', 'mi')) || [])[1];
+      const plain = 'Trade Signal Watch is a digital publication produced by Immersion Technologies LLC, covering insights';
+      const mkTsw = (id, brand) => {
+        const swap = (t) => brand ? t.split('tradesignalwatch.com').join(brand) : t;
+        const x = phishMessage(id);
+        x.getFrom = () => swap(hx('From')); x.getSubject = () => hx('Subject');
+        x.getRawContent = () => swap(eml); x.getPlainBody = () => plain; x.getBody = () => '<p>' + plain + '</p>';
+        x.isUnread = () => true; x.isStarred = () => false;
+        return x;
+      };
+      const ruleOf = (m) => { const c = makeCtx(); const v = c.analyzeMessage(m); return v.isSpam && c.getRuleFromSignals(v.signals).rule; };
+      check('Trade Signal Watch is spam under Rule 12', ruleOf(mkTsw('mTSW')) === 'Rule 12', String(ruleOf(mkTsw('mTSW'))));
+      check('...and under Rule 13 when the same operator moves to an unlisted brand',
+            ruleOf(mkTsw('mTSW2', 'pretendbrief.example')) === 'Rule 13', String(ruleOf(mkTsw('mTSW2', 'pretendbrief.example'))));
+      const r = recheck([mkTsw('mTSWRC')], { SPAM_LOG_FOLDER_ID: 'folder123' });
+      const ops = r.c.calls.map(x => x.op);
+      check('RECHECK: Trade Signal Watch is archived to Drive, then PERMANENTLY DELETED',
+            r.deleted && ops.indexOf('driveCreateFile') !== -1 && ops.indexOf('driveCreateFile') < ops.indexOf('batchDelete'),
+            JSON.stringify(ops));
+    }
     {
       // Panel (v6.84.0): only messages[0] is judged, so in a longer thread a later
       // message may be the user's own reply. Held, never deleted.
@@ -3086,6 +3112,25 @@ console.log('\n=== Signal 16 / Rule 13: known mill footer address on bulk-marked
   check('a similar address on a different street does not fire',
         !fires({ body: '5005 Lyndon B. Johnson Blvd, Dallas, TX' }));
   check('empty body does not fire', !fires({ body: '' }));
+  // v6.123.0: repeat operators, by the phrase each prints in its footer (FRESH is an unlisted brand).
+  [
+    'Pretend Brief is a digital publication produced by Immersion\nTechnologies LLC, covering insights',
+    'Immersion Technologies LLC\n260 Chapman Rd, Newark, DE 19702, United States',
+    'This email was sent by Pretend Brief, a part of Terratrance Technologies, LLC.',
+    'Email sent by Finance and Investing Traffic, LLC, owner and operator of Pretend Brief',
+    'Pretend Brief is managed by Finance & Investing Traffic (FIT) LLC',
+    'Pretend Brief is sending this newsletter on behalf of Platoon Marketing LLC.',
+    'You receive this because you joined Pretend Brief, which is part of Stark Media LLC.',
+    'is prohibited without written permission from Stark Media LLC'
+  ].forEach(b => check('operator footer fires on an unlisted brand: ' + b.slice(0, 60).replace(/\n/g, ' '), fires({ body: b })));
+  [
+    ['another tenant of the shared office', 'Newark Dental Partners, 260 Chapman Rd, Newark, DE 19702'],
+    ['an unrelated firm naming Immersion', 'We partnered with Immersion Technologies LLC on a VR training lab.'],
+    ['a longer company name', 'Produced by Immersion Technologies LLCorp'],
+    ['an unrelated Stark Media', 'Photos by Stark Media LLC, Portland.'],
+    ['a client story naming Platoon', 'Our agency of the year is Platoon Marketing LLC.'],
+    ['plain finance wording', 'Finance and investing traffic rose 4% in November.']
+  ].forEach(([why, b]) => check('operator needle stays silent: ' + why, !fires({ body: b })));
   // Signal 16 (c), v6.102.0: a "Sponsored Content" heading line, then two paid-promo publishers.
   check('(c) a Sponsored Content heading then two publishers fires (the Monevex miss)',
         fires({ body: 'Sponsored Content\n- What is Elon building now?\nParadigm Press\n- I have been waiting 46 years.\nThe Oxford Club' }));

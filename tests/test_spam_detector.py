@@ -22,6 +22,7 @@ Exit codes:
 
 import json
 import os
+import html as _html
 import re
 import subprocess
 import sys
@@ -1059,6 +1060,19 @@ class ParsedEmail(NamedTuple):
     raw: str    # full RFC 822 text — mirrors getRawContent(); Signals 2f/2g read headers
 
 
+def _html_to_plain(markup):
+    """The text GmailMessage.getPlainBody() gives for HTML-only mail: what a reader sees.
+
+    Until v6.123.0 the harness only stripped tags, so <style> contents counted as words. The
+    Trade Signal Watch miss scored 595 here (caught) on CSS words like "button" and "hidden",
+    and 525 (missed) in production: the suite was green on mail that reached the inbox.
+    """
+    t = re.sub(r'<!--.*?-->', ' ', markup, flags=re.S)
+    t = re.sub(r'<(style|script|head)\b[^>]*>.*?</\1\s*>', ' ', t, flags=re.S | re.I)
+    t = re.sub(r'<[^>]+>', ' ', t)
+    return re.sub(r'\s+', ' ', _html.unescape(t)).strip()
+
+
 def parse_eml(filepath):
     """
     Parse an .eml file and extract the fields needed for spam analysis.
@@ -1113,9 +1127,8 @@ def parse_eml(filepath):
     elif msg.get_content_type() == 'text/plain':
         body = msg.get_content()
     elif msg.get_content_type() == 'text/html':
-        # HTML-only single-part message — strip tags, mirrors stripHtmlTags() in GS
-        body = re.sub(r'<[^>]+>', ' ', msg.get_content())
-        body = re.sub(r'\s+', ' ', body).strip()
+        # HTML-only single-part message — visible text, as getPlainBody() returns
+        body = _html_to_plain(msg.get_content())
 
     # Raw HTML part, retained UNSTRIPPED — mirrors message.getBody() in GS.
     #
@@ -1139,8 +1152,7 @@ def parse_eml(filepath):
 
     # HTML fallback for multipart messages with no text/plain part
     if not body and html:
-        body = re.sub(r'<[^>]+>', ' ', html)
-        body = re.sub(r'\s+', ' ', body).strip()
+        body = _html_to_plain(html)
 
     return ParsedEmail(subject, from_field, has_amazon_ses, body, has_attachment, html, content)
 
@@ -3245,6 +3257,18 @@ def run_edge_case_tests():
     _mv, _, _ = analyze_email(*parse_eml(Path(__file__).parent / 'spam_examples' /
                                          'Over 100 banks rigged - Macro View Digest.eml'))
     check('Signal 16 fires on the real Macro View Digest fixture', _mv['mill_footer_address'])
+    # v6.123.0: the harness must read HTML-only mail as Gmail shows it. With <style> words counted
+    # the Trade Signal Watch miss looked caught by Rule 14 (595) while production scored it 525.
+    check('HTML-only body: style, script, head and comments are not text; entities are decoded',
+          _html_to_plain('<head><title>T</title><style>.button{}</style></head><!-- hid <b>x</b> -->'
+                         '<STYLE type="a">hidden</STYLE ><script>var a</script><p>A &amp; B</p>') == 'A & B')
+    _ts = parse_eml(str(Path(__file__).parent / 'spam_examples' / 'The dollar reset happened in secret - Trade Signal Watch.eml'))
+    check('Trade Signal Watch: no stylesheet text in the parsed body',
+          '@media' not in _ts.body and 'border-box' not in _ts.body)
+    _tsig, _, _trule = analyze_email(_ts.subject, _ts.from_field, _ts.has_bulk_service, body=_ts.body,
+                                     html=_ts.html, raw=_ts.raw)
+    check('Trade Signal Watch: brand and operator each convict; the pitch score alone does not',
+          _tsig['blacklisted_relay_identity'] and _tsig['mill_footer_address'] and not _tsig['pitch_score'], str(_trule))
     _tn, _, _ = analyze_email(*parse_eml(Path(__file__).parent / 'ham_examples' /
                                          "Tenant newsletter in the mill's building with List-Unsubscribe.eml"))
     check('a same-building tenant newsletter (another suite, with List-Unsubscribe) does not fire',

@@ -608,14 +608,16 @@ const MILL_POSTAL_NEEDLES = Object.freeze([
   // name, wherever an unrelated firm could plausibly share the name; only "Terratrance"
   // (a coined word) and the two Finance & Investing Traffic forms stand alone.
   // 260 Chapman Rd is a shared office address: it counts only with the LLC name before it.
-  'produced by immersion technologies llc',                    // morningstockadviser, tradesignalwatch
+  'is a digital publication produced by immersion technologies llc',  // morningstockadviser, tradesignalwatch
   'immersion technologies llc 260 chapman rd newark',          // morningstockadviser, economicrulebook
   'terratrance technologies llc',                              // financeinsiderpro, finrisex, dailyfinbrief...
   'finance and investing traffic llc',                         // saferetirementreports, onlineinvestingdaily...
   'finance investing traffic fit llc',                         // beststockvillage
   'newsletter on behalf of platoon marketing llc',             // smartinvestmenttools, investorbusinesstalk
-  'part of stark media llc',                                   // thinkrichtoday
-  'without written permission from stark media llc'            // budgetingjournals
+  // Review (PR #52): "part of ..." and "without written permission from Stark Media LLC" hit a
+  // podcast network's and a photographer's ordinary mail, so Stark needs its footer's next words.
+  'stark media llc 222 delaware st',                           // thinkrichtoday
+  'brought to you by stark media llc any reproduction copying or redistribution'  // budgetingjournals
 ]);
 
 /**

@@ -3120,14 +3120,17 @@ console.log('\n=== Signal 16 / Rule 13: known mill footer address on bulk-marked
     'Email sent by Finance and Investing Traffic, LLC, owner and operator of Pretend Brief',
     'Pretend Brief is managed by Finance & Investing Traffic (FIT) LLC',
     'Pretend Brief is sending this newsletter on behalf of Platoon Marketing LLC.',
-    'You receive this because you joined Pretend Brief, which is part of Stark Media LLC.',
-    'is prohibited without written permission from Stark Media LLC'
+    'part of Stark Media LLC.\nStark Media LLC\n222 Delaware St, Ste 2071, New Castle, DE 19720',
+    'Pretend Brief, brought to you by Stark Media LLC. Any reproduction, copying, or redistribution of our content'
   ].forEach(b => check('operator footer fires on an unlisted brand: ' + b.slice(0, 60).replace(/\n/g, ' '), fires({ body: b })));
   [
     ['another tenant of the shared office', 'Newark Dental Partners, 260 Chapman Rd, Newark, DE 19702'],
     ['an unrelated firm naming Immersion', 'We partnered with Immersion Technologies LLC on a VR training lab.'],
     ['a longer company name', 'Produced by Immersion Technologies LLCorp'],
     ['an unrelated Stark Media', 'Photos by Stark Media LLC, Portland.'],
+    ['a photographer\'s copyright line', 'Images may not be reproduced without written permission from Stark Media LLC.'],
+    ['a podcast network', 'The Portland Food Podcast is part of Stark Media LLC.'],
+    ['a training course credit', 'Our new safety course, produced by Immersion Technologies LLC, launches Monday.'],
     ['a client story naming Platoon', 'Our agency of the year is Platoon Marketing LLC.'],
     ['plain finance wording', 'Finance and investing traffic rose 4% in November.']
   ].forEach(([why, b]) => check('operator needle stays silent: ' + why, !fires({ body: b })));

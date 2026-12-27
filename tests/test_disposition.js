@@ -2107,7 +2107,7 @@ console.log('\n=== the sweep refuses to run if it cannot identify our verdicts =
                  'brandMismatchedCta', 'freeMailRandomLocal', 'callbackPhishing',
                  'selfNamedSender', 'calendarLure', 'headlineFromName',
                  'attachmentPayloadScam', 'sponsoredAdTemplate', 'blacklistedRelayIdentity',
-                 'millFooterAddress', 'pitchScore', 'fakeTldSender', 'gamblingPromo'];
+                 'millFooterAddress', 'pitchScore', 'fakeTldSender', 'gamblingPromo', 'accountReviewLure'];
 
   // Guard the guard: if collectSignals() grows a signal this list does not
   // know about, the sweep below silently stops being exhaustive.
@@ -2121,7 +2121,7 @@ console.log('\n=== the sweep refuses to run if it cannot identify our verdicts =
                   'freeMailRandomLocal', 'callbackPhishing', 'emptySubjectWithAttachment',
                   'selfNamedSender', 'calendarLure', 'attachmentPayloadScam',
                   'sponsoredAdTemplate', 'blacklistedRelayIdentity', 'millFooterAddress', 'pitchScore',
-                  'fakeTldSender', 'gamblingPromo'];
+                  'fakeTldSender', 'gamblingPromo', 'accountReviewLure'];
   let combos = 0, disagreements = [], uncorroborated = [], offSpec = [];
   for (let mask = 0; mask < (1 << BOOLS.length); mask++) {
     for (let cb = 0; cb <= 4; cb++) {
@@ -3988,7 +3988,7 @@ console.log('\n=== Signal 13: Bcc\'d ALL-CAPS free-mail note with an attachment 
         ctx.describeSignals(alone).indexOf('gambling-promo') !== -1);
   const sf = fs.readFileSync(path.join(__dirname, '..', 'src', 'SpamFolder.gs'), 'utf8');
   check('the Spam-folder review gates gamblingPromo on sender history (like Rules 13/14)',
-        /signals\.gamblingPromo\) &&/.test(sf) && /gamblingPromo: false \}\)\) &&\s*senderHistoryGate\(message\) !== false/.test(sf));
+        /signals\.gamblingPromo \|\|/.test(sf) && /gamblingPromo: false, accountReviewLure: false \}\)\) &&\s*senderHistoryGate\(message\) !== false/.test(sf));
 
   // Cost on sender-controlled text, capped at maxRawScanChars by normalizeAdText.
   for (const [label, s] of [
@@ -4000,6 +4000,54 @@ console.log('\n=== Signal 13: Bcc\'d ALL-CAPS free-mail note with an attachment 
     const t0 = Date.now();
     isPromo(s);
     check('100 KB of ' + label + ' stays fast (< 200 ms)', Date.now() - t0 < 200, (Date.now() - t0) + ' ms');
+  }
+}
+
+// ── Signal 20: accountReviewLure (v6.122.0) ─────────────────────────────
+// Every row of the shared table runs through the shipped collectSignals(), once as the plain
+// body and once as HTML only; the Python suite runs the same rows through its mirror.
+{
+  console.log('\n=== Signal 20: accountReviewLure ===');
+  const ctx = makeCtx();
+  const fs = require('fs');
+  const path = require('path');
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'account_review_cases.json'), 'utf8'));
+  const fires = (name, host, plain, html) => {
+    const m = phishMessage('mT20');
+    m.getFrom = () => '"' + name + '" <info@' + host + '>';
+    m.getSubject = () => 'Let\u2019s get you back in';
+    m.getPlainBody = () => plain;
+    m.getBody = () => html;
+    m.getRawContent = () => 'Subject: x\r\n\r\n' + html;
+    return ctx.collectSignals(m).accountReviewLure;
+  };
+  for (const [name, host, txt, want, why] of cases) {
+    check('plain: ' + why, fires(name, host, txt, '<p>x</p>') === want, JSON.stringify(txt));
+    check('html: ' + why, fires(name, host, 'x', '<div>' + txt + '</div>') === want, JSON.stringify(txt));
+  }
+  check('the table has both outcomes', cases.some(c => c[3]) && cases.some(c => !c[3]));
+  check('the ask in one view and the copyright only in the other does not fire',
+        fires('Trust Info', 'x.example', 'Confirm your wallet.', '<p>\u00a9 2026 Trust Wallet.</p>') === false);
+
+  const alone = { clickbaitCount: 0, accountReviewLure: true };
+  check('accountReviewLure (+ bulk) is NOT an inbox conviction',
+        ctx.makeVerdict(alone) === false && ctx.getRuleFromSignals(alone).rule === 'NONE' &&
+        ctx.makeVerdict({ clickbaitCount: 0, accountReviewLure: true, bulkEmailService: true }) === false);
+  check('accountReviewLure corroborates a Gmail Spam verdict', ctx.hasCorroboratingSignal(alone) === true);
+  check('ACCOUNT_REVIEW_LURE appears in the signals CSV',
+        ctx.buildSignalsCsv(alone).indexOf('ACCOUNT_REVIEW_LURE') !== -1);
+  check('account-review-lure appears in the Spam-folder description',
+        ctx.describeSignals(alone).indexOf('account-review-lure') !== -1);
+  const sf = fs.readFileSync(path.join(__dirname, '..', 'src', 'SpamFolder.gs'), 'utf8');
+  check('the Spam-folder review gates accountReviewLure on sender history',
+        /signals\.accountReviewLure\) &&/.test(sf) &&
+        /accountReviewLure: false \}\)\) &&\s*senderHistoryGate\(message\) !== false/.test(sf));
+
+  for (const [label, s] of [['copyright', 'copyright 2026 '.repeat(6600)], ['confirm your', 'confirm your '.repeat(7600)],
+                            ['routine', 'routine security '.repeat(5800)], ['angles', '<'.repeat(100000)]]) {
+    const t0 = Date.now();
+    fires('Trust Info#59664', 'x.example', s, s);
+    check('100 KB of ' + label + ' stays fast (< 1 s for all signals)', Date.now() - t0 < 1000, (Date.now() - t0) + ' ms');
   }
 }
 

@@ -1,0 +1,34 @@
+Delivered-To: recipient@example.com
+Received: from mx.newsletter-relay.example (mx.newsletter-relay.example. [192.0.2.10])
+        by mx.google.com with ESMTPS id scrubbed
+        for <recipient@example.com>; Mon, 21 Dec 2026 15:51:28 -0800 (PST)
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@theatre.example header.s=scrubbed;
+       spf=pass smtp.mailfrom=bounce@newsletter-relay.example;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=theatre.example
+MIME-Version: 1.0
+Date: Tue, 22 Dec 2026 00:50:37 +0100
+Subject: =?UTF-8?q?Let=E2=80=99s_get_you_back_in?=
+From: "Ledginfo#59664" <info@theatre.example>
+List-Unsubscribe: <https://newsletter-relay.example/unsubscribe>
+Message-ID: <scrubbed-1@newsletter-relay.example>
+To: recipient@example.com
+Content-Type: multipart/alternative; boundary=scrubbedboundary
+
+--scrubbedboundary
+Content-Type: text/plain; charset=utf-8
+
+Your email program does not support HTML emails. You can find a digital version of your newsletter online at:
+https://newsletter-relay.example/m
+
+{legal notice}
+
+--scrubbedboundary
+Content-Type: text/html; charset=utf-8
+
+<html><body><div style="display:none">A routine review . It takes about two minutes.</div>
+<a href="https://newsletter-relay.example/c1"><img src="https://newsletter-relay.example/lure.png"></a>
+<p>Spread the word! A special event is coming up, and you want to make an announcement to your recipients?
+Then use this space to tell them the most relevant information about your event.</p>
+<p>If you no longer wish to receive this e-mail, you can unsubscribe here.</p></body></html>
+--scrubbedboundary--

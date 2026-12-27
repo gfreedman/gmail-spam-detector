@@ -502,6 +502,8 @@ def _load_gs_constants(source):
         'MILL_PROMO_PUBLISHERS':        _load_string_array(source, 'MILL_PROMO_PUBLISHERS', allow_spaces=True),
         'BAYES':                        _load_bayes_table(source),
         'SPONSORED_AD_PATTERNS':        _load_regex_array(source, 'SPONSORED_AD_PATTERNS'),
+        'ACCOUNT_REVIEW_PATTERNS':      _load_regex_array(source, 'ACCOUNT_REVIEW_PATTERNS'),
+        'WALLET_BRAND_DOMAINS':         _load_string_array(source, 'WALLET_BRAND_DOMAINS'),
         'GAMBLING_PROMO_PATTERNS':      _load_regex_array(source, 'GAMBLING_PROMO_PATTERNS'),
         'RANDOM_LOCAL_PART_PATTERNS':   _load_regex_array(source, 'RANDOM_LOCAL_PART_PATTERNS'),
         'IMPERSONATED_SUPPORT_BRANDS':  _load_string_array(
@@ -575,6 +577,10 @@ CALENDAR_SAFE_LINK_DOMAINS      = _gs['CALENDAR_SAFE_LINK_DOMAINS']
 HEADLINE_NAME_SEPARATORS        = _gs['HEADLINE_NAME_SEPARATORS']
 SPONSORED_AD_PATTERNS           = _gs['SPONSORED_AD_PATTERNS']
 GAMBLING_PROMO_PATTERNS         = _gs['GAMBLING_PROMO_PATTERNS']
+ACCOUNT_REVIEW_PATTERNS         = _gs['ACCOUNT_REVIEW_PATTERNS']
+WALLET_BRAND_DOMAINS            = _gs['WALLET_BRAND_DOMAINS']
+# Signal 20 direct table, shared with test_disposition.js.
+ACCOUNT_REVIEW_CASES = json.loads((Path(__file__).parent / 'account_review_cases.json').read_text(encoding='utf-8'))
 # Signal 19 direct table, shared with test_disposition.js so both languages pin the same cases.
 GAMBLING_PROMO_CASES = json.loads((Path(__file__).parent / 'gambling_promo_cases.json').read_text(encoding='utf-8'))
 MILL_POSTAL_NEEDLES             = _gs['MILL_POSTAL_NEEDLES']
@@ -1225,6 +1231,16 @@ def _is_gambling_promo(text):
     return bool(GAMBLING_PROMO_PATTERNS[0].search(t)) and bool(GAMBLING_PROMO_PATTERNS[1].search(t))
 
 
+def _is_account_review_lure(display_name, host, text):
+    """Mirror of Signal 20's isReviewLure() in Signals.gs (v6.122.0)."""
+    p = ACCOUNT_REVIEW_PATTERNS
+    name = _normalize_ad_text(display_name).strip()
+    t = _normalize_ad_text(text).strip()
+    brand_host = any(_host_matches_domain(host, d) for d in WALLET_BRAND_DOMAINS)
+    return bool((p[0].search(t) and p[1].search(t) and p[2].search(name) and not brand_host) or
+                (p[3].search(name) and p[4].search(t)))
+
+
 def _fake_tld_sender(from_header, raw, now_ms):
     """Mirror of fakeTldSender() in Text.gs (Signal 18, v6.110.0)."""
     import datetime
@@ -1527,6 +1543,7 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
                     'pitch_score': False,
                     'fake_tld_sender': False,
                     'gambling_promo': False,
+                    'account_review_lure': False,
                     'matched_patterns': ['whitelisted']}, False, ''
 
     # Initialize signal accumulators — each detection phase populates one signal
@@ -1552,6 +1569,7 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
         'pitch_score': False,
         'fake_tld_sender': False,
         'gambling_promo': False,
+        'account_review_lure': False,
         'matched_patterns': []          # Audit trail of which patterns fired
     }
 
@@ -1704,6 +1722,13 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
     if _is_gambling_promo(body) or _is_gambling_promo(_strip_html_view(html)):
         signals['gambling_promo'] = True
         signals['matched_patterns'].append('gambling_promo')
+
+    # ── Signal 20: Fake account-review notice (v6.122.0) ─────────────────────
+    # Spam-folder corroboration only. Mirrors Signal 20 in Signals.gs.
+    _lure_host = sender_address[sender_address.rfind('@') + 1:]
+    if any(_is_account_review_lure(display_name, _lure_host, v) for v in (body, _strip_html_view(html))):
+        signals['account_review_lure'] = True
+        signals['matched_patterns'].append('account_review_lure')
 
     # ── Signal: Clickbait pattern count ────────────────────────────────────
     # Each matching pattern increments the counter independently — this allows
@@ -2689,7 +2714,7 @@ def run_parity_tests():
     #
     # If you added or removed a signal, change this number deliberately and
     # mirror the signal in analyze_email().
-    EXPECTED_SIGNAL_COUNT = 22  # 22 since v6.121.0 (gamblingPromo)
+    EXPECTED_SIGNAL_COUNT = 23  # 23 since v6.122.0 (accountReviewLure)
     if len(js_keys) != EXPECTED_SIGNAL_COUNT:
         failures.append(
             f'the JS source exposes {len(js_keys)} detection signals, expected '
@@ -3209,7 +3234,8 @@ def run_edge_case_tests():
                   sig['calendar_lure'] or sig['empty_subject_with_attachment'] or
                   sig['attachment_payload_scam'] or sig['sponsored_ad_template'] or
                   sig['blacklisted_relay_identity'] or sig['mill_footer_address'] or
-                  sig['pitch_score'] or sig['fake_tld_sender'] or sig['gambling_promo'])
+                  sig['pitch_score'] or sig['fake_tld_sender'] or sig['gambling_promo'] or
+                  sig['account_review_lure'])
         weak = (sig['clickbait_count'] + sig['fear_mongering'] +
                 sig['marketing_format'] +
                 (sig['suspicious_from_name'] or sig['headline_from_name']))
@@ -3308,6 +3334,12 @@ def run_edge_case_tests():
     _ham19 = [f.name for f in sorted((Path(__file__).parent / 'ham_examples').glob('*.eml'))
               if analyze_email(*parse_eml(f))[0]['gambling_promo']]
     check('Signal 19 fires on no ham fixture', not _ham19, repr(_ham19))
+    # Signal 20 (v6.122.0): the same table test_disposition.js pins in JS.
+    for _name, _host, _txt, _want, _why in ACCOUNT_REVIEW_CASES:
+        check(f'Signal 20 mirror: {_why}', _is_account_review_lure(_name, _host, _txt) == _want)
+    _ham20 = [f.name for f in sorted((Path(__file__).parent / 'ham_examples').glob('*.eml'))
+              if analyze_email(*parse_eml(f))[0]['account_review_lure']]
+    check('Signal 20 fires on no ham fixture', not _ham20, repr(_ham20))
     sf_dir = Path(__file__).parent / 'spam_folder_examples'
     for f in sorted(sf_dir.glob('*.eml')):
         sig, _, _ = analyze_email(*parse_eml(f))

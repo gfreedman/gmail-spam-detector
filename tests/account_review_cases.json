@@ -1,0 +1,22 @@
+[
+  ["Trust Info#59664", "theatre.example", "Confirm your wallet address. \u00a9 2026 Trust Wallet. All rights reserved.", true, "the real Trust Wallet lure"],
+  ["Ledginfo#59664", "theatre.example", "96 A routine review . It takes about two minutes.", true, "the real Ledger lure (image mail, preheader only)"],
+  ["Ledger Care", "x.example", "Verify your account today. \u00a9 2026 Ledger.", true, "bare Ledger copyright with a Ledger name"],
+  ["TrustWallet", "x.example", "Restore your wallet. \u00a9 2025-2026 TrustWallet", true, "year range, brand closed up"],
+  ["MetaMask", "x.example", "Review my account. &copy; 2026, MetaMask | Unsubscribe", true, "entity copyright, comma after the year"],
+  ["Trust Info #59664", "x.example", "A routine security review is due.", true, "space before the number"],
+  ["Ticket#48213", "helpdesk.example", "Your access request is in a routine security review.", false, "helpdesk ticket number"],
+  ["Order#10234", "shop.example", "Your payment is held for a routine review.", false, "shop order number"],
+  ["Security Weekly", "news.example", "The mail says: Confirm your wallet address. \u00a9 2026 Trust Wallet. All rights reserved.", false, "newsletter quoting the lure"],
+  ["Exodus News", "news.example", "Verify your account to start. Screenshots copyright MetaMask.", false, "screenshot credit"],
+  ["Trezor Shop", "shop.example", "Review your account online. \u00a9 2026 Trezor Reseller Ltd", false, "reseller with its own company name"],
+  ["MetaMask Support", "metamask.zendesk.com", "Please review your account ticket. \u00a9 2026 MetaMask", false, "brand support on a helpdesk host"],
+  ["Trust Wallet", "mail.trustwallet.com", "Confirm your wallet. \u00a9 2026 Trust Wallet.", false, "the brand itself"],
+  ["Trust Wallet", "nottrustwallet.com", "Confirm your wallet. \u00a9 2026 Trust Wallet.", true, "lookalike domain is not the brand"],
+  ["Trust Info", "x.example", "\u00a9 2026 Trust Wallet.", false, "copyright without the ask"],
+  ["Trust Info", "x.example", "Confirm your wallet address.", false, "the ask without the copyright"],
+  ["Ledginfo#59664", "theatre.example", "Our spring programme is out.", false, "tagged name alone"],
+  ["Theatre", "theatre.example", "A routine review of our fire exits.", false, "routine review alone"],
+  ["Trust Info#\u0665\u0669\u0666\u0666\u0664", "x.example", "A routine review.", false, "Arabic-Indic digits are not [0-9]"],
+  ["ANI\u00c1N", "icloud.com", "Bolt-Ends for Boxing Day. Free express shipping. \u00a9 2026 ANI\u00c1N", false, "ordinary shop promo"]
+]

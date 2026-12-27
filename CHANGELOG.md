@@ -20,6 +20,23 @@ detail plus the diffs.
 
 ---
 
+## v6.122.0
+
+**Fake wallet "account review" notices corroborate Gmail's spam verdict.**
+
+- Miss (2026-12-21): "Trust Info#59664" and "Ledginfo#59664", Trust Wallet / Ledger phishing sent
+  through a real business's hacked newsletter account (DMARC pass). Gmail filed both as Spam; every
+  signal scored zero, so they were set to wait out the 7-day grace. The sending domain belongs to
+  the victim, so it is not blacklisted.
+- Signal 20 `accountReviewLure`, Spam-folder corroboration only, no inbox rule, gated on sender
+  history like Signal 19. Fires on (A) a wallet brand's copyright line + a confirm/verify/review ask
+  + a display name borrowing the brand, from a host that is not the brand; or (B) a display name
+  ending `info#<digits>` + "routine review".
+- Design review, before the mirror was built: the draft fired on `Ticket#48213`, `Order#10234`, a
+  newsletter quoting the scam, a reseller, and a brand's helpdesk. All are rows in the shared table
+  `tests/account_review_cases.json`, run through the shipped JS and the Python mirror.
+- Two rebuilt, scrubbed fixtures in `spam_folder_examples/`.
+
 ## v6.121.0
 
 **Casino-affiliate offers corroborate Gmail's spam verdict; bonus224.com blacklisted.**

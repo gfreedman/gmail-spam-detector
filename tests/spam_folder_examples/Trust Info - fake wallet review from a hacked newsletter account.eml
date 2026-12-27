@@ -1,0 +1,37 @@
+Delivered-To: recipient@example.com
+Received: from mx.newsletter-relay.example (mx.newsletter-relay.example. [192.0.2.10])
+        by mx.google.com with ESMTPS id scrubbed
+        for <recipient@example.com>; Mon, 21 Dec 2026 15:51:28 -0800 (PST)
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@theatre.example header.s=scrubbed;
+       spf=pass smtp.mailfrom=bounce@newsletter-relay.example;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=theatre.example
+MIME-Version: 1.0
+Date: Tue, 22 Dec 2026 00:50:37 +0100
+Subject: =?UTF-8?q?_Let=E2=80=99s_get_you_back_in_!?=
+From: "Trust Info#59664" <info@theatre.example>
+List-Unsubscribe: <https://newsletter-relay.example/unsubscribe>
+Message-ID: <scrubbed-2@newsletter-relay.example>
+To: recipient@example.com
+Content-Type: multipart/alternative; boundary=scrubbedboundary
+
+--scrubbedboundary
+Content-Type: text/plain; charset=utf-8
+
+Your email program does not support HTML emails. You can find a digital version of your newsletter online at:
+https://newsletter-relay.example/m
+
+{legal notice}
+
+--scrubbedboundary
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>Account Notice</p><h1>Let’s confirm your wallet access</h1>
+<p>We’ve noticed a <b>routine security review</b> is due on your Trust Wallet account. This is a normal check that helps keep your account and assets safe.</p>
+<p>Completing the review takes about two minutes. Once verified, your access stays fully active and no further action is needed.</p>
+<p>Step 1: Confirm your account details</p><p>Review the information linked to your wallet to keep your dashboard up to date.</p>
+<p>Step 2: Confirm your wallet address</p><p>Verify your current address so we can keep your account secure.</p>
+<a href="https://newsletter-relay.example/c2">Review My Account</a>
+<p>Good to know: This review link stays open for 24 hours. If you didn’t expect this message, you can safely ignore it or contact our support team for help.</p>
+<p>© 2026 Trust Wallet. All rights reserved.</p><p>Security note: We only send requests from our official domains.</p></body></html>
+--scrubbedboundary--

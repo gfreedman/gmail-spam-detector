@@ -37,10 +37,11 @@
  * makeVerdict().
  *
  * @param {GmailMessage} message - The Gmail message to analyze.
+ * @param {boolean=} spamReview - True only for the Spam-folder review; see whitelistEntryForSender().
  * @return {Object|null} Signals object with boolean/numeric fields,
  *                       or null if sender is whitelisted (skip detection).
  */
-function collectSignals(message)
+function collectSignals(message, spamReview)
 {
   // ── Whitelist check first — before any expensive field fetch ────────────
   // getFrom() is cheap (metadata from cached search results). getRawContent()
@@ -73,7 +74,7 @@ function collectSignals(message)
   // "a@notlinkedin.com". Anyone who registered a domain containing a whitelisted string got
   // a blanket exemption. Since v6.104.0 it exempts only an unambiguous header (one trailing
   // <addr>, or a bare address): a whitelisted address quoted in the display name was the next bypass.
-  const whitelistedBy = whitelistEntryForFrom(fromRaw.replace(RFC2822_QUOTED_NAME, '$1$2'), getCachedWhitelist());
+  const whitelistedBy = whitelistEntryForSender(fromRaw.replace(RFC2822_QUOTED_NAME, '$1$2'), spamReview ? message : null);
   if (whitelistedBy !== null)
   {
     logDebug('Whitelisted domain detected: ' + whitelistedBy);
@@ -236,17 +237,12 @@ function collectSignals(message)
     // part is chosen by whoever owns the iCloud address, so it can never whitelist.
     if (!signals.blacklistedSenderDomain)
     {
-      const relayOrigin = appleRelayOriginHost(senderAddress);
-      for (let i = 0; relayOrigin && i < blacklist.length; i++)
+      const behindRelay = blacklistEntryBehindAppleRelay(senderAddress);
+      if (behindRelay !== null)
       {
-        if (blacklist[i].indexOf('.') !== -1 && blacklist[i].indexOf('@') === -1 &&
-            hostMatchesDomain(relayOrigin, blacklist[i]))
-        {
-          signals.blacklistedSender = true;
-          signals.blacklistedSenderDomain = true;
-          logDebug('Blacklisted sender behind Apple relay: ' + blacklist[i]);
-          break;
-        }
+        signals.blacklistedSender = true;
+        signals.blacklistedSenderDomain = true;
+        logDebug('Blacklisted sender behind Apple relay: ' + behindRelay);
       }
     }
   }

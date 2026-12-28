@@ -708,9 +708,22 @@ function whitelistEntryForFrom(from, whitelist)
   else return null;                                                          // ambiguous: judge it
   for (let i = 0; i < whitelist.length; i++)
   {
-    if (addressMatchesDomain(sender, whitelist[i])) return whitelist[i];
+    const entry = normalizeWhitelistEntry(whitelist[i]);
+    if (addressMatchesDomain(sender, entry)) return entry;
   }
   return null;
+}
+
+/**
+ * A stored whitelist entry as it is compared: trimmed and lowercase. addToWhitelist() keeps
+ * what was typed, so 'News@Shop.com' or a trailing space never matched (v6.124.0).
+ *
+ * @param {string} entry
+ * @return {string}
+ */
+function normalizeWhitelistEntry(entry)
+{
+  return String(entry || '').trim().toLowerCase();
 }
 
 /**

@@ -20,6 +20,26 @@ detail plus the diffs.
 
 ---
 
+## v6.124.0
+
+**Hide My Email no longer protects mail Gmail put in Spam, or a blacklisted store; ModeSens blacklisted.**
+
+- Miss (2026-12-27): a ModeSens promo sat in Spam as KEEP_WHITELISTED and would have stayed forever.
+  `privaterelay.appleid.com` is on the whitelist, but it is a transport shared by every sender that
+  mails a Hide My Email alias, so the entry vouched for all of them.
+- `whitelistEntryForSender()`: that entry no longer protects a message the Gmail API confirms is in
+  Spam, and never protects a sender whose decoded origin is a full-domain blacklist entry. Other
+  relay senders in the inbox stay protected.
+- `privaterelay.appleid.com` mail in Spam is deleted 7 days after it ARRIVED, archived first, never sooner: the relay
+  address makes real Dropbox or DocuSign mail look like an impostor, so signals do not shorten the
+  wait. Relay mail already older than that goes on the first run. A blacklisted origin goes at once.
+  Hide My Email mail that arrives as `...@icloud.com` was never whitelisted and is judged as before.
+- Whitelisting a domain does not cover its Hide My Email mail once in Spam (the decoded origin can be
+  forged); whitelisting the full relay address does. Whitelist entries now match whatever their
+  capitals or surrounding spaces.
+- Review of PR #53 found the inbox-message, impostor and capitals cases before release.
+- `modesens.com` is a full-domain blacklist entry (Rule 1). Owner's choice; it deletes receipts too.
+
 ## v6.123.0
 
 **Trade Signal Watch blacklisted; repeat mill operators recorded by name; the tests now read HTML-only mail as Gmail does.**

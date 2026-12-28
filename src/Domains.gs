@@ -249,6 +249,81 @@ function getCachedBlacklist()
   return _cachedBlacklist;
 }
 
+/** The whitelist entry that names a transport, not a sender: see whitelistEntryForSender(). */
+const APPLE_RELAY_WHITELIST_ENTRY = 'privaterelay.appleid.com';
+
+/**
+ * The full-domain blacklist entry matching the origin behind an Apple Hide My Email
+ * address, or null. Dotless and address entries are not checked through the relay.
+ *
+ * @param {string} address - Lowercase sender address.
+ * @return {?string}
+ */
+function blacklistEntryBehindAppleRelay(address)
+{
+  const origin = appleRelayOriginHost(address);
+  if (!origin) return null;
+  const blacklist = getCachedBlacklist();
+  for (let i = 0; i < blacklist.length; i++)
+  {
+    if (blacklist[i].indexOf('.') !== -1 && blacklist[i].indexOf('@') === -1 &&
+        hostMatchesDomain(origin, blacklist[i])) return blacklist[i];
+  }
+  return null;
+}
+
+/**
+ * True only if the Gmail API says this message is in Spam right now. Search results are
+ * thread-level and lag, so they cannot answer this. Any failure answers false: keep it.
+ *
+ * @param {GmailMessage} message
+ * @return {boolean}
+ */
+function hasSpamLabel(message)
+{
+  try
+  {
+    const labels = Gmail.Users.Messages.get('me', message.getId(), { format: 'minimal' }).labelIds || [];
+    return labels.indexOf('SPAM') !== -1 && labels.indexOf('INBOX') === -1;
+  }
+  catch (e)
+  {
+    logError('Could not confirm the SPAM label, keeping the message protected: ' + e.toString());
+    return false;
+  }
+}
+
+/**
+ * The whitelist entry that protects this sender HERE, or null (v6.124.0).
+ *
+ * whitelistEntryForFrom() plus one qualification. 'privaterelay.appleid.com' is a
+ * transport: every Hide My Email sender on that host shares it, so the entry protected
+ * a ModeSens promo Gmail had already put in Spam, forever. It no longer protects:
+ *   - a sender whose decoded origin is a full-domain blacklist entry, anywhere;
+ *   - any relay sender, in the Spam-folder review, once the Gmail API confirms that THIS
+ *     message carries the SPAM label. The review searches threads and judges the first
+ *     message, which can be one still in the inbox (review of PR #53).
+ * In the inbox every other relay sender stays protected. A more
+ * specific whitelist entry (one relay address) always wins over both exceptions.
+ *
+ * @param {string}  from          - From header, RFC 2822 quotes already stripped.
+ * @param {GmailMessage=} spamReviewMessage - The message, passed only by the Spam-folder review.
+ * @return {?string}
+ */
+function whitelistEntryForSender(from, spamReviewMessage)
+{
+  const whitelist = getCachedWhitelist();
+  const entry = whitelistEntryForFrom(from, whitelist);
+  if (entry !== APPLE_RELAY_WHITELIST_ENTRY) return entry;
+
+  const specific = whitelistEntryForFrom(from, whitelist.filter(function(w) {
+    return normalizeWhitelistEntry(w) !== APPLE_RELAY_WHITELIST_ENTRY;
+  }));
+  if (specific !== null) return specific;
+  if (spamReviewMessage && hasSpamLabel(spamReviewMessage)) return null;
+  return blacklistEntryBehindAppleRelay(extractEmailAddress(from)) === null ? entry : null;
+}
+
 /**
  * Add a domain to the whitelist (emails from this domain bypass detection).
  *

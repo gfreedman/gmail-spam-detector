@@ -624,6 +624,68 @@ console.log('\n=== phase 2: aged mail deletes on Gmail\'s word, whitelist spared
         vm.runInContext('CONFIG.gmailSpamGraceDays', ctx) > 0);
 }
 
+console.log('\n=== Apple relay whitelist entry: a transport, not a sender (v6.124.0) ===');
+{
+  const MODESENS = 'ModeSens <modesens_at_mail_modesens_com_aaaa1111_bbbb2222@privaterelay.appleid.com>';
+  const OTHERSHOP = 'Other Shop <news_at_mail_othershop_example_aaaa1111_bbbb2222@privaterelay.appleid.com>';
+  const mail = (id, from) => {
+    const m = blacklistMessage(id);
+    m.getFrom = () => from;
+    m.getSubject = () => 'Come back';
+    m.getRawContent = () => 'Received: from mail-x\r\n\r\nhi';
+    m.getPlainBody = () => 'hi';
+    m.getBody = () => '<p>hi</p>';
+    return m;
+  };
+  const review = (from, aged, extraWhitelist, labels, subject) => {
+    const m = mail('mREL', from), thread = fakeThread([m]);
+    if (subject) m.getSubject = () => subject;
+    const ctx = makeCtx({ props: { SPAM_LOG_FOLDER_ID: 'folder123' } });
+    ctx.Gmail.Users.Messages.get = () => {
+      if (labels === 'throw') throw new Error('api down');
+      return { labelIds: labels || ['SPAM'] };
+    };
+    if (extraWhitelist) {
+      const base = ctx.getWhitelist();
+      ctx.getWhitelist = () => base.concat(extraWhitelist);
+    }
+    ctx.GmailApp.search = q => ((q.indexOf('older_than') !== -1) === aged ? [thread] : []);
+    ctx.GmailApp.getMessagesForThreads = ts => ts.map(t => t.__messages);
+    ctx.reviewGmailSpam(true);
+    return ctx.calls.filter(c => c.op === 'batchDelete').length > 0;
+  };
+  check('Spam: blacklisted store behind the relay is deleted at once', review(MODESENS, false) === true);
+  check('Spam: other relay mail waits out the grace period', review(OTHERSHOP, false) === false);
+  check('Spam: other relay mail is deleted once aged', review(OTHERSHOP, true) === true);
+  const one = 'news_at_mail_othershop_example_aaaa1111_bbbb2222@privaterelay.appleid.com';
+  check('Spam: a whitelisted single relay address is never deleted',
+        review(OTHERSHOP, true, [one]) === false && review(OTHERSHOP, false, [one]) === false);
+
+  check('Spam: ...also when it was typed with capitals and a trailing space',
+        review(OTHERSHOP, true, [one.replace('news', 'News') + ' ']) === false);
+  check('Spam review: an INBOX message in a spam thread is never deleted',
+        review(OTHERSHOP, true, null, ['INBOX']) === false && review(OTHERSHOP, false, null, ['INBOX']) === false);
+  check('Spam review: an unreadable label keeps the message', review(OTHERSHOP, true, null, 'throw') === false);
+  const DROPBOX = OTHERSHOP.replace('Other Shop', 'Dropbox').replace('mail_othershop_example', 'dropbox_com');
+  const SHARE = 'Alice shared a folder with you';
+  check('Spam: a real share notice through the relay waits out the grace period',
+        review(DROPBOX, false, null, null, SHARE) === false);
+  check('Spam: ...while the same notice from an unrelated host is still deleted at once',
+        review('Dropbox <x@unrelated-host.example>', false, null, null, SHARE) === true);
+
+  const ctx = makeCtx();
+  check('inbox: other relay mail is still whitelisted', ctx.collectSignals(mail('mI1', OTHERSHOP)) === null &&
+        ctx.isWhitelistedSender(mail('mI2', OTHERSHOP)) === true);
+  const s = ctx.collectSignals(mail('mI3', MODESENS));
+  check('inbox: blacklisted store behind the relay convicts under Rule 1',
+        s !== null && ctx.makeVerdict(s) === true && ctx.getRuleFromSignals(s).rule === 'Rule 1',
+        JSON.stringify(s && ctx.getRuleFromSignals(s)));
+  check('inbox: an undecodable relay address stays whitelisted',
+        ctx.collectSignals(mail('mI4', 'X <abc@privaterelay.appleid.com>')) === null);
+  check('Spam: an ordinary whitelisted sender stays whitelisted',
+        ctx.collectSignals(mail('mI5', 'LinkedIn <a@linkedin.com>'), true) === null);
+}
+
 console.log('\n=== the whitelist holds across all header forms ===');
 {
   for (const [id, from, desc] of [

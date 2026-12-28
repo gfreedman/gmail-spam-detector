@@ -30,9 +30,10 @@ detail plus the diffs.
 - `whitelistEntryForSender()`: that entry no longer protects a message the Gmail API confirms is in
   Spam, and never protects a sender whose decoded origin is a full-domain blacklist entry. Other
   relay senders in the inbox stay protected.
-- Relay mail in Spam is deleted 7 days after it ARRIVED, archived first, never sooner: the relay
+- `privaterelay.appleid.com` mail in Spam is deleted 7 days after it ARRIVED, archived first, never sooner: the relay
   address makes real Dropbox or DocuSign mail look like an impostor, so signals do not shorten the
   wait. Relay mail already older than that goes on the first run. A blacklisted origin goes at once.
+  Hide My Email mail that arrives as `...@icloud.com` was never whitelisted and is judged as before.
 - Whitelisting a domain does not cover its Hide My Email mail once in Spam (the decoded origin can be
   forged); whitelisting the full relay address does. Whitelist entries now match whatever their
   capitals or surrounding spaces.

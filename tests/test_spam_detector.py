@@ -849,6 +849,15 @@ def _apple_relay_origin_host(address):
     return '.'.join(labels)
 
 
+def _blacklist_entry_behind_apple_relay(address):
+    """Mirror of blacklistEntryBehindAppleRelay(): full-domain entries only."""
+    origin = _apple_relay_origin_host(address)
+    for domain in (BLACKLISTED_DOMAINS if origin else []):
+        if '.' in domain and '@' not in domain and _host_matches_domain(origin, domain):
+            return domain
+    return None
+
+
 def _address_matches_domain(address, domain):
     """Mirror of addressMatchesDomain().
 
@@ -1475,7 +1484,7 @@ def _strip_quoted_and_forwarded(text):
     return '\n'.join(kept)
 
 
-def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=False, html='', raw=''):
+def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=False, html='', raw='', in_gmail_spam=False):
     """
     Run the detection logic against a single email's fields.
 
@@ -1535,7 +1544,12 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
             wl_sender = bare.group(1).lower() if bare else None
     elif lts == 1 and gts == 1 and tail_match:
         wl_sender = tail_match.group(1).strip(' \t\r\n').lower()
+    # Mirror of whitelistEntryForSender() (v6.124.0): Apple's relay host is a transport, so it
+    # does not protect a blacklisted origin, or anything Gmail already filed in Spam.
+    relay_unprotected = in_gmail_spam or _blacklist_entry_behind_apple_relay(sender_address) is not None
     for domain in (WHITELISTED_DOMAINS if wl_sender is not None else []):
+        if domain == 'privaterelay.appleid.com' and relay_unprotected:
+            continue
         if _address_matches_domain(wl_sender, domain):
             return {'bulk_email': has_amazon_ses, 'blacklisted_sender': False, 'blacklisted_sender_domain': False,
                     'clickbait_count': 0, 'fear_mongering': False,
@@ -1605,14 +1619,12 @@ def analyze_email(subject, from_field, has_amazon_ses, body='', has_attachment=F
     # Mirror of the Apple-relay block in Signal 1b (v6.120.0): full-domain entries
     # only, against the decoded origin, blacklist only.
     if not signals['blacklisted_sender_domain']:
-        relay_origin = _apple_relay_origin_host(sender_address)
-        for domain in (BLACKLISTED_DOMAINS if relay_origin else []):
-            if '.' in domain and '@' not in domain and _host_matches_domain(relay_origin, domain):
-                if not signals['blacklisted_sender']:
-                    signals['matched_patterns'].append(f'blacklist:{domain}')
-                signals['blacklisted_sender'] = True
-                signals['blacklisted_sender_domain'] = True
-                break
+        domain = _blacklist_entry_behind_apple_relay(sender_address)
+        if domain is not None:
+            if not signals['blacklisted_sender']:
+                signals['matched_patterns'].append(f'blacklist:{domain}')
+            signals['blacklisted_sender'] = True
+            signals['blacklisted_sender_domain'] = True
 
     # ── Signal: Suspicious From display name ───────────────────────────────
     # Strip the <email@address> portion, then check the remaining display name
@@ -2890,6 +2902,16 @@ def run_edge_case_tests():
     check('display-name spoof: not whitelisted',
           signals['blacklisted_sender'],
           'smartinvestmenttools.com in address should be blacklisted')
+
+    # ── v6.124.0: Apple's relay host is a transport, not a sender ─────────────
+    for addr, spam, want, label in [
+        ('mail_at_mail_modesens_com_aaaa1111_bbbb2222@privaterelay.appleid.com', False, False, 'blacklisted origin, inbox'),
+        ('news_at_mail_othershop_example_aaaa1111_bbbb2222@privaterelay.appleid.com', False, True, 'other origin, inbox'),
+        ('news_at_mail_othershop_example_aaaa1111_bbbb2222@privaterelay.appleid.com', True, False, 'other origin, Gmail Spam'),
+        ('a@linkedin.com', True, True, 'ordinary whitelisted sender, Gmail Spam'),
+    ]:
+        sig, _, _ = analyze_email('Hello', f'X <{addr}>', False, in_gmail_spam=spam)
+        check(f'relay whitelist ({label})', ('whitelisted' in sig['matched_patterns']) == want)
 
     # ── v6.104.0: a whitelisted ADDRESS written into the display name ────────
     # extractEmailAddress() took the FIRST <...>, so this skipped every signal.

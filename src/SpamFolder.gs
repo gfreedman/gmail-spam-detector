@@ -26,6 +26,7 @@
  *
  * Disposition:
  *   whitelisted sender                  -> keep forever, log it, never touch
+ *                                          (Apple's relay host alone does not count here, v6.124.0)
  *   aged past CONFIG.gmailSpamGraceDays  -> archive, log, permanently delete
  *   younger than the grace period        -> not even fetched (the query excludes it)
  *
@@ -107,7 +108,7 @@ function reviewGmailSpam(forceFullReview)
           if (!messages || messages.length === 0) continue;
           const message = messages[0];
 
-          const signals = collectSignals(message);
+          const signals = collectSignals(message, true);
 
           // Whitelisted: never deleted, at any age, by any phase.
           if (signals === null)
@@ -226,7 +227,7 @@ function reviewGmailSpam(forceFullReview)
         if (!messages || messages.length === 0) continue;
         const message = messages[0];
 
-        if (isWhitelistedSender(message)) { spared++; continue; }
+        if (isWhitelistedSender(message, true)) { spared++; continue; }
 
         if (accumulateLogEntry(message, null, 'GMAIL_SPAM_EXPIRED') !== true)
         {
@@ -564,7 +565,7 @@ function writeSpamFolderSnapshot()
         const received = message.getDate();
         const ageMs    = now.getTime() - received.getTime();
         const ageDays  = Math.floor(ageMs / (24 * 60 * 60 * 1000));
-        const whitelisted = isWhitelistedSender(message);
+        const whitelisted = isWhitelistedSender(message, true);
         const reviewed    = !unreviewed[thread.getId()];
         const recorded    = _spamFolderVerdicts[message.getId()];
 

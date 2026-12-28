@@ -249,6 +249,58 @@ function getCachedBlacklist()
   return _cachedBlacklist;
 }
 
+/** The whitelist entry that names a transport, not a sender: see whitelistEntryForSender(). */
+const APPLE_RELAY_WHITELIST_ENTRY = 'privaterelay.appleid.com';
+
+/**
+ * The full-domain blacklist entry matching the origin behind an Apple Hide My Email
+ * address, or null. Dotless and address entries are not checked through the relay.
+ *
+ * @param {string} address - Lowercase sender address.
+ * @return {?string}
+ */
+function blacklistEntryBehindAppleRelay(address)
+{
+  const origin = appleRelayOriginHost(address);
+  if (!origin) return null;
+  const blacklist = getCachedBlacklist();
+  for (let i = 0; i < blacklist.length; i++)
+  {
+    if (blacklist[i].indexOf('.') !== -1 && blacklist[i].indexOf('@') === -1 &&
+        hostMatchesDomain(origin, blacklist[i])) return blacklist[i];
+  }
+  return null;
+}
+
+/**
+ * The whitelist entry that protects this sender HERE, or null (v6.124.0).
+ *
+ * whitelistEntryForFrom() plus one qualification. 'privaterelay.appleid.com' is a
+ * transport: every Hide My Email sender on that host shares it, so the entry protected
+ * a ModeSens promo Gmail had already put in Spam, forever. It no longer protects:
+ *   - a sender whose decoded origin is a full-domain blacklist entry, anywhere;
+ *   - any relay sender, once Gmail itself has filed the message in Spam.
+ * In the inbox every other relay sender stays protected. A more
+ * specific whitelist entry (one relay address) always wins over both exceptions.
+ *
+ * @param {string}  from          - From header, RFC 2822 quotes already stripped.
+ * @param {boolean=} inGmailSpam  - True only when reviewing Gmail's Spam folder.
+ * @return {?string}
+ */
+function whitelistEntryForSender(from, inGmailSpam)
+{
+  const whitelist = getCachedWhitelist();
+  const entry = whitelistEntryForFrom(from, whitelist);
+  if (entry !== APPLE_RELAY_WHITELIST_ENTRY) return entry;
+
+  const specific = whitelistEntryForFrom(from, whitelist.filter(function(w) {
+    return w !== APPLE_RELAY_WHITELIST_ENTRY;
+  }));
+  if (specific !== null) return specific;
+  if (inGmailSpam === true) return null;
+  return blacklistEntryBehindAppleRelay(extractEmailAddress(from)) === null ? entry : null;
+}
+
 /**
  * Add a domain to the whitelist (emails from this domain bypass detection).
  *

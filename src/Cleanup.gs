@@ -230,17 +230,17 @@ function threadHasLabel(thread, labelName)
  * collectSignals()' getRawContent().
  *
  * @param {GmailMessage} message
- * @param {boolean=} inGmailSpam - True only for the Spam-folder review; see whitelistEntryForSender().
+ * @param {boolean=} spamReview - True only for the Spam-folder review; see whitelistEntryForSender().
  * @return {boolean}
  */
-function isWhitelistedSender(message, inGmailSpam)
+function isWhitelistedSender(message, spamReview)
 {
   try
   {
     // Same rule as collectSignals() (v6.104.0): only an unambiguous header (one trailing
     // <addr>, or a bare address) can be whitelisted.
     return whitelistEntryForSender(
-      sanitizeInput(message.getFrom()).replace(RFC2822_QUOTED_NAME, '$1$2'), inGmailSpam) !== null;
+      sanitizeInput(message.getFrom()).replace(RFC2822_QUOTED_NAME, '$1$2'), spamReview ? message : null) !== null;
   }
   catch (e)
   {

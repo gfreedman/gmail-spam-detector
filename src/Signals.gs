@@ -37,11 +37,11 @@
  * makeVerdict().
  *
  * @param {GmailMessage} message - The Gmail message to analyze.
- * @param {boolean=} inGmailSpam - True only for the Spam-folder review; see whitelistEntryForSender().
+ * @param {boolean=} spamReview - True only for the Spam-folder review; see whitelistEntryForSender().
  * @return {Object|null} Signals object with boolean/numeric fields,
  *                       or null if sender is whitelisted (skip detection).
  */
-function collectSignals(message, inGmailSpam)
+function collectSignals(message, spamReview)
 {
   // ── Whitelist check first — before any expensive field fetch ────────────
   // getFrom() is cheap (metadata from cached search results). getRawContent()
@@ -74,7 +74,7 @@ function collectSignals(message, inGmailSpam)
   // "a@notlinkedin.com". Anyone who registered a domain containing a whitelisted string got
   // a blanket exemption. Since v6.104.0 it exempts only an unambiguous header (one trailing
   // <addr>, or a bare address): a whitelisted address quoted in the display name was the next bypass.
-  const whitelistedBy = whitelistEntryForSender(fromRaw.replace(RFC2822_QUOTED_NAME, '$1$2'), inGmailSpam);
+  const whitelistedBy = whitelistEntryForSender(fromRaw.replace(RFC2822_QUOTED_NAME, '$1$2'), spamReview ? message : null);
   if (whitelistedBy !== null)
   {
     logDebug('Whitelisted domain detected: ' + whitelistedBy);

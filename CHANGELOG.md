@@ -27,10 +27,16 @@ detail plus the diffs.
 - Miss (2026-12-27): a ModeSens promo sat in Spam as KEEP_WHITELISTED and would have stayed forever.
   `privaterelay.appleid.com` is on the whitelist, but it is a transport shared by every sender that
   mails a Hide My Email alias, so the entry vouched for all of them.
-- `whitelistEntryForSender()`: that entry now protects nothing in the Spam-folder review (normal
-  corroboration, then the 7-day grace period, archived first), and never protects a sender whose
-  decoded origin is a full-domain blacklist entry. Other relay senders in the inbox stay protected.
-  A whitelist entry for one specific relay address still wins.
+- `whitelistEntryForSender()`: that entry no longer protects a message the Gmail API confirms is in
+  Spam, and never protects a sender whose decoded origin is a full-domain blacklist entry. Other
+  relay senders in the inbox stay protected.
+- Relay mail in Spam is deleted 7 days after it ARRIVED, archived first, never sooner: the relay
+  address makes real Dropbox or DocuSign mail look like an impostor, so signals do not shorten the
+  wait. Relay mail already older than that goes on the first run. A blacklisted origin goes at once.
+- Whitelisting a domain does not cover its Hide My Email mail once in Spam (the decoded origin can be
+  forged); whitelisting the full relay address does. Whitelist entries now match whatever their
+  capitals or surrounding spaces.
+- Review of PR #53 found the inbox-message, impostor and capitals cases before release.
 - `modesens.com` is a full-domain blacklist entry (Rule 1). Owner's choice; it deletes receipts too.
 
 ## v6.123.0

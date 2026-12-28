@@ -637,9 +637,14 @@ console.log('\n=== Apple relay whitelist entry: a transport, not a sender (v6.12
     m.getBody = () => '<p>hi</p>';
     return m;
   };
-  const review = (from, aged, extraWhitelist) => {
+  const review = (from, aged, extraWhitelist, labels, subject) => {
     const m = mail('mREL', from), thread = fakeThread([m]);
+    if (subject) m.getSubject = () => subject;
     const ctx = makeCtx({ props: { SPAM_LOG_FOLDER_ID: 'folder123' } });
+    ctx.Gmail.Users.Messages.get = () => {
+      if (labels === 'throw') throw new Error('api down');
+      return { labelIds: labels || ['SPAM'] };
+    };
     if (extraWhitelist) {
       const base = ctx.getWhitelist();
       ctx.getWhitelist = () => base.concat(extraWhitelist);
@@ -655,6 +660,18 @@ console.log('\n=== Apple relay whitelist entry: a transport, not a sender (v6.12
   const one = 'news_at_mail_othershop_example_aaaa1111_bbbb2222@privaterelay.appleid.com';
   check('Spam: a whitelisted single relay address is never deleted',
         review(OTHERSHOP, true, [one]) === false && review(OTHERSHOP, false, [one]) === false);
+
+  check('Spam: ...also when it was typed with capitals and a trailing space',
+        review(OTHERSHOP, true, [one.replace('news', 'News') + ' ']) === false);
+  check('Spam review: an INBOX message in a spam thread is never deleted',
+        review(OTHERSHOP, true, null, ['INBOX']) === false && review(OTHERSHOP, false, null, ['INBOX']) === false);
+  check('Spam review: an unreadable label keeps the message', review(OTHERSHOP, true, null, 'throw') === false);
+  const DROPBOX = OTHERSHOP.replace('Other Shop', 'Dropbox').replace('mail_othershop_example', 'dropbox_com');
+  const SHARE = 'Alice shared a folder with you';
+  check('Spam: a real share notice through the relay waits out the grace period',
+        review(DROPBOX, false, null, null, SHARE) === false);
+  check('Spam: ...while the same notice from an unrelated host is still deleted at once',
+        review('Dropbox <x@unrelated-host.example>', false, null, null, SHARE) === true);
 
   const ctx = makeCtx();
   check('inbox: other relay mail is still whitelisted', ctx.collectSignals(mail('mI1', OTHERSHOP)) === null &&

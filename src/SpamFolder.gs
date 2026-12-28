@@ -151,6 +151,17 @@ function reviewGmailSpam(forceFullReview)
             corroborated = false;
           }
 
+          // Mail through Apple's relay always gets the grace period unless its origin is
+          // blacklisted (v6.124.0). The From host is Apple's, so a real Dropbox share or
+          // DocuSign request looks like an impostor to the signals that compare the sender
+          // with the brand (review of PR #53).
+          if (corroborated && !signals.blacklistedSenderDomain &&
+              addressMatchesDomain(extractEmailAddress(sanitizeInput(message.getFrom())),
+                                   APPLE_RELAY_WHITELIST_ENTRY))
+          {
+            corroborated = false;
+          }
+
           if (!corroborated)
           {
             // Gmail's word alone. Marked so it is judged once, then left for
